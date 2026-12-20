@@ -56,18 +56,13 @@ DROP_NAMES = {
     "sbin/libtwadbbu.so", "sbin/libtwrpdigest.so", "sbin/libminuitwrp.so",
     "sbin/libaosprecovery.so", "sbin/libcrecovery.so",
     "sbin/recovery",  # replaced below
-    # Stock recovery's ART runtime and sanitizer libraries. Skyward is a Rust
-    # binary and does not use them; dropping them keeps the image within the
-    # 32 MiB recovery_ramdisk partition.
+    # Stock recovery's ART runtime libraries. Skyward is a Rust binary and
+    # does not use them. Keep libclang_rt (ubsan): the kept keymaster and
+    # keystore libraries link against it.
     "system/lib64/libart.so", "system/lib64/libicuuc.so",
     "system/lib64/libxml2.so",
-    "system/lib64/libclang_rt.ubsan_standalone-aarch64-android.so",
-    "system/lib64/vndk-28/libclang_rt.ubsan_standalone-aarch64-android.so",
-    "sbin/update-binary",
-    # Huawei stock recovery's own programs. Skyward's init starts its own
-    # services and never invokes these.
-    "sbin/hdbd", "sbin/factory_reset", "sbin/cota", "sbin/cust",
-    "sbin/charger",
+    "sbin/update-binary", "sbin/factory_reset", "sbin/cota", "sbin/cust",
+    "dload/update_huawei_dload.zip", "sbin/ntfs-3gd",
 }
 # Empty placeholders for init scripts that would otherwise start TWRP helpers.
 EMPTY_FILES = {
