@@ -1,0 +1,61 @@
+# Skyward for Huawei Mate 9 (MHA-TL00 / MHA-AL00 / MHA-L09 / MHA-L29)
+# Kirin 960 (hi3660), EMUI 9.0.1 (Android 9), A-only, no super,
+# kernel and ramdisk in separate partitions (recovery_ramdisk is a bootimg
+# with kernel_size=0). This config is read by the recovery service out of
+# the ramdisk at skyward/device.toml.
+# Base: Winkmoon/skyward OPa9-a9x (v0.3.1).
+[device]
+codename = "MHA"
+brand = "HUAWEI"
+model = "HUAWEI Mate 9"
+ab = false
+soc = { hans = "海思麒麟960", hant = "海思麒麟960", en = "HiSilicon Kirin 960" }
+os_version_prop = "ro.build.display.id"
+
+[display]
+width = 1080
+height = 1920
+density = 480
+diagonal = 5.9
+corner_radius = 0
+
+# Mate 9 keeps its kernel modules in vendor (no vendor_boot/vendor_dlkm).
+# Skyward mounts system at /mnt/system and vendor/odm/product where the
+# ramdisk links lead, then reads all fstab.* under /vendor/etc and /odm/etc.
+[modules]
+sources = ["vendor"]
+
+# No extra partitions need mounting for this phone (decryption is deferred).
+[partitions]
+mounted = []
+
+# Hardware services of the older kind (HIDL): hwservicemanager. Mate 9 is
+# system-as-root: the real binary is under the mounted system partition, not
+# /system/bin (which is the empty ramdisk). Huawei's wpa_supplicant waits for
+# hwservicemanager.ready before it opens its control socket.
+[[service]]
+path = "/mnt/system/system/bin/hwservicemanager"
+libraries = ["/mnt/system/system/lib64", "/vendor/lib64", "/vendor/lib64/hw"]
+ready_property = "hwservicemanager.ready"
+
+# WLAN: Broadcom BCM43455 (ro.connectivity.chiptype=bcm43xx,
+# sub_chiptype=bcm43455). The driver is built into the stock kernel; the
+# vendor supplicant is a HIDL service reached through vendor's manifest.
+[wlan]
+modules = []
+writes = []
+interface = "wlan0"
+supplicant = "/vendor/bin/hw/wpa_supplicant"
+libraries = ["/mnt/system/system/lib64", "/vendor/lib64", "/vendor/lib64/hw", "/mnt/system/system/lib"]
+service = "android.hardware.wifi.supplicant.ISupplicant/default"
+probe = "http://connectivitycheck.gstatic.com/generate_204"
+
+# Keep the pages in Chinese and start at a readable brightness (Mate 9's
+# panel makes the default slider tenth too dark).
+[ui]
+language = "zh-Hans"
+brightness = 0.6
+
+# Decryption is intentionally deferred (per user). The vendor fstab marks
+# /data as FBE (fileencryption=aes-256-xts:aes-256-cts), so Skyward will show
+# the decrypt page, but no FBE key engine is configured yet.
