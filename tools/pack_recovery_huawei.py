@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Build a Skyward recovery image for Huawei Mate 9 (MHA, Kirin 960 / hi3660).
 
-Huawei recovery_ramdisk layout: Android boot image header v0/v1 (no header_version
-field), kernel_size = 0 (kernel lives in the separate kernel partition), a single
+Huawei recovery_ramdisk layout: Android boot image header v0 with
+kernel_size = 0 (kernel lives in the separate kernel partition), a single
 gzip ramdisk, page size 2048, no AVB footer, no dtb. The bootloader loads the
 kernel from the kernel partition and this ramdisk from recovery_ramdisk.
 
@@ -11,11 +11,12 @@ the header, edits the ramdisk CPIO in place (drops TWRP leftovers, installs the
 Skyward binary, config, fonts and commands), recompresses it and rebuilds the
 image with the original addresses/page size/cmdline. No AVB footer.
 
-Run from the repository root. The stock recovery ramdisk is supplied by the
-builder (extracted from the device's firmware); it is not distributed here.
+Run from the repository root. The recovery base image is shipped in
+stock/recovery_ramdisk_base.img and can be rebuilt from a TWRP image with
+tools/make_base.py.
 
   python3 tools/pack_recovery_huawei.py \
-    --stock /path/to/recovery_ramdisk_stock.img \
+    --stock stock/recovery_ramdisk_base.img \
     --binary target/aarch64-linux-android/release/skyward \
     --system-init target/system-init/aarch64-linux-android/release/system-init \
     --config device/mha.toml \
@@ -50,19 +51,15 @@ BUILD_VERSION = ["ro.build.version.release", "ro.build.version.security_patch",
 # TWRP leftovers to drop: its own UI tree and bolted-on scripts, replaced by
 # Skyward. Keep the libraries/init/adbd/SELinux policy that Skyward reuses.
 DROP_NAMES = {
+    # TWRP-only files stripped when extracting the recovery base; none of
+    # them is used by Skyward.
     "twres", "twrp", "teamwin", "twrp_ramdisk-timestamp",
     "relink_binaries-timestamp", "relink_libraries-timestamp",
     "sbin/twrp", "sbin/teamwin", "sbin/fixdataencryption.sh",
     "sbin/libtwadbbu.so", "sbin/libtwrpdigest.so", "sbin/libminuitwrp.so",
     "sbin/libaosprecovery.so", "sbin/libcrecovery.so",
-    "sbin/recovery",  # replaced below
-    # Stock recovery's ART runtime libraries. Skyward is a Rust binary and
-    # does not use them. Keep libclang_rt (ubsan): the kept keymaster and
-    # keystore libraries link against it.
-    "system/lib64/libart.so", "system/lib64/libicuuc.so",
-    "system/lib64/libxml2.so",
-    "sbin/update-binary", "sbin/factory_reset", "sbin/cota", "sbin/cust",
-    "dload/update_huawei_dload.zip", "sbin/ntfs-3gd",
+    "sbin/recovery",  # added by the packer below
+    "sbin/ntfs-3gd",   # TWRP NTFS helper
 }
 # Empty placeholders for init scripts that would otherwise start TWRP helpers.
 EMPTY_FILES = {
@@ -200,9 +197,12 @@ def add_link(es, name, target):
     add_dirs(es, name)
     es.append(Entry(0,S_IFLNK|0o755,0,0,1,0,0,0,0,0,name,target.encode()))
 
+PROP_OVERRIDES = {"ro.adb.secure"}
+
 def without_version_lines(props):
+    drop = PROP_OVERRIDES | set(BUILD_VERSION)
     return b"\n".join(l for l in props.split(b"\n")
-                      if l.split(b"=")[0].decode("utf-8","replace") not in BUILD_VERSION)
+                      if l.split(b"=")[0].decode("utf-8","replace") not in drop)
 
 def edit_ramdisk(ramdisk, args):
     try: cpio = gzip.decompress(ramdisk)
@@ -230,15 +230,25 @@ def edit_ramdisk(ramdisk, args):
     if args.mono_license: add_file(entries, MONO_LICENSE, 0o644, args.mono_license)
     if args.font_license: add_file(entries, FONT_LICENSE, 0o644, args.font_license)
     for c in COMMANDS: add_link(entries, c, RECOVERY)
-    # Huawei recovery keeps the loader at /sbin/linker64, but the Skyward
-    # binary is built with /system/bin/linker64 as its interpreter. Bridge it.
-    add_link(entries, "system/bin/linker64", "/sbin/linker64")
-    add_link(entries, "system/bin/linker", "/sbin/linker")
+    # Some recovery ramdisks keep the dynamic linker in /sbin while
+    # Skyward is built with /system/bin/linker64 as its interpreter.
+    # Bridge only when the target exists and /system/bin has no real file:
+    # the stock Huawei ramdisk ships the real linker there and overwriting
+    # it leaves every dynamic binary in the image unable to start.
+    if find(entries, "system/bin/linker64") is None and find(entries, "sbin/linker64") is not None:
+        add_link(entries, "system/bin/linker64", "/sbin/linker64")
+    if find(entries, "system/bin/linker") is None and find(entries, "sbin/linker") is not None:
+        add_link(entries, "system/bin/linker", "/sbin/linker")
     # Skyward's tools::find() looks for make_f2fs/mke2fs under /system/bin,
-    # but the Huawei ramdisk keeps mkfs.f2fs/mke2fs under /sbin. Bridge them
-    # so formatting data (f2fs) and cache (ext4) can find their mkfs tools.
-    add_link(entries, "system/bin/make_f2fs", "/sbin/mkfs.f2fs")
-    add_link(entries, "system/bin/mke2fs", "/sbin/mke2fs")
+    # while some ramdisks keep mkfs.f2fs/mke2fs under /sbin. Bridge missing
+    # paths without clobbering real binaries that are already there.
+    if find(entries, "system/bin/make_f2fs") is None and find(entries, "sbin/mkfs.f2fs") is not None:
+        add_link(entries, "system/bin/make_f2fs", "/sbin/mkfs.f2fs")
+    if find(entries, "system/bin/mke2fs") is None:
+        if find(entries, "sbin/mke2fs") is not None:
+            add_link(entries, "system/bin/mke2fs", "/sbin/mke2fs")
+        elif find(entries, "sbin/mke2fs_static") is not None:
+            add_link(entries, "system/bin/mke2fs", "/sbin/mke2fs_static")
     if find(entries, TASK_PROFILES) is None:
         add_file(entries, TASK_PROFILES, 0o644, args.task_profiles)
     add_file(entries, MTP_RC, 0o644, args.mtp_rc)
@@ -247,7 +257,7 @@ def edit_ramdisk(ramdisk, args):
     if prop is not None:
         edited = without_version_lines(prop.data)
         if not edited.endswith(b"\n"): edited += b"\n"
-        edited += b"ro.secure=0\nro.adb.secure=0\nro.debuggable=1\n"
+        edited += b"ro.adb.secure=0\n"
         prop.data = edited
 
     archive = write_cpio(entries)

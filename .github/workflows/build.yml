@@ -1,8 +1,9 @@
 name: Build MHA
 
 # Manual build of the flashable Skyward recovery image for the Huawei Mate 9
-# (MHA). The stock recovery_ramdisk is shipped in this repository, so the
-# workflow produces a ready-to-flash image and publishes it as a draft release.
+# (MHA). A minimal recovery ramdisk base extracted from TWRP is shipped in
+# this repository, so the workflow produces a ready-to-flash image and
+# publishes it as a draft release.
 on:
   workflow_dispatch:
 
@@ -30,7 +31,7 @@ jobs:
       - name: Pack the flashable image
         run: |
           python3 tools/pack_recovery_huawei.py \
-            --stock stock/recovery_ramdisk_stock.img \
+            --stock stock/recovery_ramdisk_base.img \
             --binary target/aarch64-linux-android/release/skyward \
             --system-init target/system-init/aarch64-linux-android/release/system-init \
             --config devices/mha.toml \

@@ -215,14 +215,16 @@ RUSTFLAGS="-C target-feature=+crt-static" cargo ndk -t arm64-v8a --platform 30 b
 ```
 
 This fork's build is triggered manually in GitHub Actions and publishes a draft
-release with the flashable image; the same steps run on a computer. The stock
-`recovery_ramdisk` image is kept in `stock/recovery_ramdisk_stock.img`.
-`tools/pack_recovery_huawei.py` replaces the ramdisk inside the stock image and
-keeps the original boot header, addresses, page size and cmdline:
+release with the flashable image; the same steps run on a computer. The base
+image `stock/recovery_ramdisk_base.img` is a minimal ramdisk assembled from the
+generic TWRP ramdisk (init, sepolicy, the `/sbin` tools and libraries Skyward
+needs; TWRP themes and the TWRP binary removed), reproducible with
+`tools/make_base.py`. `tools/pack_recovery_huawei.py` adds Skyward on top of
+the base and keeps the original boot header, addresses, page size and cmdline:
 
 ```sh
 python3 tools/pack_recovery_huawei.py \
-  --stock stock/recovery_ramdisk_stock.img \
+  --stock stock/recovery_ramdisk_base.img \
   --binary target/aarch64-linux-android/release/skyward \
   --system-init target/system-init/aarch64-linux-android/release/system-init \
   --config devices/mha.toml \

@@ -161,11 +161,11 @@ cargo build --release -p skyward-pack
 RUSTFLAGS="-C target-feature=+crt-static" cargo ndk -t arm64-v8a --platform 30 build --release -p skyward-system-init --target-dir target/system-init
 ```
 
-本 fork 的构建由 GitHub Actions 手动触发，发布一个包含可刷镜像的 draft release；同样的步骤也可以在电脑上执行。原厂 `recovery_ramdisk` 镜像保存在 `stock/recovery_ramdisk_stock.img`。`tools/pack_recovery_huawei.py` 会替换原厂镜像里的 ramdisk，并保留原有的 boot header、地址、页大小和 cmdline：
+本 fork 的构建由 GitHub Actions 手动触发，发布一个包含可刷镜像的 draft release；同样的步骤也可以在电脑上执行。底包 `stock/recovery_ramdisk_base.img` 是从通用 TWRP 的 ramdisk 里拆出 Skyward 需要的 init、sepolicy、`/sbin` 工具和库（去掉 TWRP 主题、TWRP 本体等）拼成的精简镜像，`tools/make_base.py` 可以从 TWRP 镜像复现它。`tools/pack_recovery_huawei.py` 会在底包上加入 Skyward 并保留 boot header、地址、页大小和 cmdline：
 
 ```sh
 python3 tools/pack_recovery_huawei.py \
-  --stock stock/recovery_ramdisk_stock.img \
+  --stock stock/recovery_ramdisk_base.img \
   --binary target/aarch64-linux-android/release/skyward \
   --system-init target/system-init/aarch64-linux-android/release/system-init \
   --config devices/mha.toml \

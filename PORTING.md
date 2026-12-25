@@ -17,10 +17,12 @@ fork this builds on is by Winkmoon.
 | Boot image | legacy Android boot header v0/v1, `kernel_size = 0` |
 
 The kernel lives in its own `kernel` partition; `recovery_ramdisk` is a boot
-image whose ramdisk is the entire recovery environment. The packer takes the
-stock `recovery_ramdisk` image shipped in `stock/`, replaces its ramdisk
-contents with Skyward, and keeps the original header, addresses, page size
-and cmdline. The stock image is included so the image can be built directly.
+image whose ramdisk is the entire recovery environment. The packer starts from
+`stock/recovery_ramdisk_base.img`, a minimal base extracted from the generic
+TWRP ramdisk (TWRP UI, TWRP binary and stock recovery bloat removed), replaces
+its ramdisk contents with Skyward, and keeps the original header, addresses,
+page size and cmdline. `tools/make_base.py` reproduces the base from a TWRP
+image. No Huawei recovery image is shipped in this repository.
 
 ## What the port changes
 
@@ -68,7 +70,7 @@ RUSTFLAGS="-C target-feature=+crt-static" \
   -p skyward-system-init --target-dir target/system-init
 
 python3 tools/pack_recovery_huawei.py \
-  --stock stock/recovery_ramdisk_stock.img \
+  --stock stock/recovery_ramdisk_base.img \
   --binary target/aarch64-linux-android/release/skyward \
   --system-init target/system-init/aarch64-linux-android/release/system-init \
   --config devices/mha.toml \
