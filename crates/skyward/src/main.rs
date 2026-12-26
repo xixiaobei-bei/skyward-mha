@@ -585,7 +585,8 @@ fn bring_up(cfg: &DeviceConfig, slot: Option<skyward_vab::Slot>, found: Result<k
     let key_programs = found.as_deref().map(keys::programs).unwrap_or_default();
     let programs = || services.iter().map(|p| &p.service).chain(&key_programs);
     let hardware: Vec<String> = programs().filter_map(|s| s.ready_hardware_service.clone()).collect();
-    if !hardware.is_empty() {
+    let runs_system_directory = services.iter().any(|s| s.service.ready_property.as_deref() == Some("hwservicemanager.ready"));
+    if !hardware.is_empty() || runs_system_directory {
         secure::prepare_hardware_directory(&hardware)?;
         skyward_sys::kmsg("the directory for the phone's hardware services can run")?;
     }

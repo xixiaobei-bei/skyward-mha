@@ -41,6 +41,11 @@ const SOCKET_VARIABLE: &str = "ANDROID_SOCKET_";
 /// as many as the kernel lets it.
 const WAITING_CALLERS: libc::c_int = 1 << 30;
 
+/// The loader the installed system's own programs need when its bionic
+/// libraries live in an APEX, and the libraries that loader comes with.
+const BOOTSTRAP_LOADER: &str = "/system/bin/bootstrap/linker64";
+const APEX_BIONIC: &str = "/apex/com.android.runtime/lib64/bionic";
+
 /// The variable a program's loader reads the folders of its libraries
 /// from.
 const LIBRARY_PATH: &str = "LD_LIBRARY_PATH";
@@ -390,9 +395,19 @@ fn run(s: &Service, who: &Credentials, given: &Given) -> Result<String> {
 /// as `who`. Where init sets it folders of libraries of its own, they are
 /// searched after those it is given here.
 fn command(s: &Service, who: &Credentials, given: &Given, handed: &[(String, OwnedFd)]) -> Command {
-    let mut cmd = Command::new(&s.path);
+    let from_system = s.path.starts_with("/mnt/system/") || s.path.starts_with("/vendor/") || s.path.starts_with("/mnt/vendor/");
+    let mut cmd = if from_system && Path::new(BOOTSTRAP_LOADER).is_file() {
+        let mut c = Command::new(BOOTSTRAP_LOADER);
+        c.arg(&s.path);
+        c
+    } else {
+        Command::new(&s.path)
+    };
     cmd.args(&s.args).current_dir("/").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
     let mut libraries = s.libraries.clone();
+    if from_system && Path::new(APEX_BIONIC).is_dir() {
+        libraries.insert(0, APEX_BIONIC.to_string());
+    }
     for (name, value) in &given.environment {
         match name == LIBRARY_PATH {
             true => libraries.push(value.clone()),
@@ -515,7 +530,14 @@ pub fn reachable() -> bool {
 pub fn running(path: &str) -> Option<u32> {
     fs::read_dir("/proc").ok()?.flatten().find_map(|e| {
         let pid: u32 = e.file_name().to_str()?.parse().ok()?;
-        (fs::read_link(e.path().join("exe")).ok()? == Path::new(path)).then_some(pid)
+        let proc = e.path();
+        if fs::read_link(proc.join("exe")).ok()? == Path::new(path) {
+            return Some(pid);
+        }
+        // A program started through the system's own loader has that loader
+        // as its exe and the program itself on its command line.
+        let cmdline = fs::read(proc.join("cmdline")).ok()?;
+        cmdline.split(|b| *b == 0).any(|arg| arg == path.as_bytes()).then_some(pid)
     })
 }
 
