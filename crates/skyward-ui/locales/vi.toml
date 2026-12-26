@@ -588,6 +588,8 @@ tap_to_see_why = "Nhấn để xem lý do"
 no_second_system = "Chưa có hệ thống thứ hai"
 
 [skyward_update]
+in_plain = "Skyward {version} was written to the recovery partition."
+partly_plain = "Only part of the recovery partition was written; restarting to recovery may not start Skyward. Update again before restarting."
 updating = "Đang cập nhật"
 updated = "Đã cập nhật"
 package = "Gói {size}"
@@ -678,6 +680,7 @@ checking = "Đang kiểm tra"
 to_see_files = "Giải mã để xem tệp của điện thoại"
 
 [install]
+what_a_only = "Installs flashable zips and partition images. Only folders and .zip, .img files are listed."
 current_system = "Hệ thống hiện tại"
 security_patch = "Bản vá bảo mật"
 slot_detail = "{slot}, bản cập nhật hệ thống sẽ cài vào khe {other}"
@@ -708,6 +711,7 @@ storage = "Bộ nhớ trong"
 usb_drive = "Ổ USB"
 
 [installing]
+reflashed_plain = "Skyward was written back into the recovery partition."
 keep_sd_card = "Don't remove the SD card until the file is read."
 cancel_keep_sd_card = "Don't remove the SD card until the file is read. Going back cancels the install."
 until_keep_sd_card = "Don't remove the SD card or turn off the phone until the install finishes."
@@ -803,6 +807,7 @@ keep_power = "Đừng tắt nguồn cho đến khi flash xong."
 keep_usb_drive = "Giữ nguyên ổ USB cho đến khi flash xong."
 
 [installed]
+flashed_plain = "Flashed to the {partition} partition."
 choose_another = "Chọn tệp khác"
 send_again = "Gửi lại"
 leave_rescue = "Thoát chế độ cứu hộ"

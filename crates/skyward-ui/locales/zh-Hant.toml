@@ -583,6 +583,8 @@ tap_to_see_why = "點按查看原因"
 no_second_system = "未安裝第二系統"
 
 [skyward_update]
+in_plain = "已将 Skyward {version} 刷入恢复分区。"
+partly_plain = "恢复分区仅写入了部分内容，重启到恢复模式可能无法进入 Skyward。请重新更新，完成后再重启。"
 updating = "正在更新"
 updated = "已更新"
 package = "安裝包 {size}"
@@ -673,6 +675,7 @@ checking = "正在驗證"
 to_see_files = "解密後可查看本機檔案"
 
 [install]
+what_a_only = "支持安装带安装脚本的刷机包与系统镜像，以及刷入分区镜像。选择文件时仅列出文件夹以及 .zip、.img 文件。"
 current_system = "目前系統"
 security_patch = "安全性修補程式"
 slot_detail = "{slot}，系統更新將安裝到槽位 {other}"
@@ -703,6 +706,7 @@ storage = "內部儲存空間"
 usb_drive = "USB 隨身碟"
 
 [installing]
+reflashed_plain = "已将 Skyward 重新刷入恢复分区。"
 keep_sd_card = "读取完成前，请不要拔出 SD 卡。"
 cancel_keep_sd_card = "读取完成前，请不要拔出 SD 卡。返回将取消安装。"
 until_keep_sd_card = "安装完成前，请不要拔出 SD 卡或关机。"
@@ -798,6 +802,7 @@ keep_power = "刷入完成前，請不要關機。"
 keep_usb_drive = "刷入完成前，請不要拔出 USB 隨身碟。"
 
 [installed]
+flashed_plain = "已刷入 {partition} 分区。"
 choose_another = "選擇其他檔案"
 send_again = "再次傳送"
 leave_rescue = "結束救援模式"

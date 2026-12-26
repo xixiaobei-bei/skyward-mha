@@ -593,6 +593,8 @@ tap_to_see_why = "Toque para ver o motivo"
 no_second_system = "Nenhum segundo sistema"
 
 [skyward_update]
+in_plain = "Skyward {version} was written to the recovery partition."
+partly_plain = "Only part of the recovery partition was written; restarting to recovery may not start Skyward. Update again before restarting."
 updating = "Atualizando"
 updated = "Atualizado"
 package = "Pacote de {size}"
@@ -683,6 +685,7 @@ checking = "Verificando"
 to_see_files = "Descriptografe para ver os arquivos"
 
 [install]
+what_a_only = "Installs flashable zips and partition images. Only folders and .zip, .img files are listed."
 current_system = "Sistema atual"
 security_patch = "Patch de segurança"
 slot_detail = "{slot}, e uma atualização do sistema é instalada no slot {other}"
@@ -713,6 +716,7 @@ storage = "Armazenamento interno"
 usb_drive = "Drive USB"
 
 [installing]
+reflashed_plain = "Skyward was written back into the recovery partition."
 keep_sd_card = "Don't remove the SD card until the file is read."
 cancel_keep_sd_card = "Don't remove the SD card until the file is read. Going back cancels the install."
 until_keep_sd_card = "Don't remove the SD card or turn off the phone until the install finishes."
@@ -808,6 +812,7 @@ keep_power = "Não desligue até o fim do flash."
 keep_usb_drive = "Mantenha o drive USB conectado até o fim do flash."
 
 [installed]
+flashed_plain = "Flashed to the {partition} partition."
 choose_another = "Escolher outro arquivo"
 send_again = "Enviar novamente"
 leave_rescue = "Sair do modo de resgate"

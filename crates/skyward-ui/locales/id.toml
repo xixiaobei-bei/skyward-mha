@@ -583,6 +583,8 @@ tap_to_see_why = "Ketuk untuk lihat sebabnya"
 no_second_system = "Tidak ada sistem kedua"
 
 [skyward_update]
+in_plain = "Skyward {version} was written to the recovery partition."
+partly_plain = "Only part of the recovery partition was written; restarting to recovery may not start Skyward. Update again before restarting."
 updating = "Mengupdate"
 updated = "Sudah diupdate"
 package = "Paket {size}"
@@ -673,6 +675,7 @@ checking = "Memeriksa"
 to_see_files = "Dekripsi untuk melihat file ponsel"
 
 [install]
+what_a_only = "Installs flashable zips and partition images. Only folders and .zip, .img files are listed."
 current_system = "Sistem saat ini"
 security_patch = "Patch keamanan"
 slot_detail = "{slot}, dan update sistem diinstal ke slot {other}"
@@ -703,6 +706,7 @@ storage = "Penyimpanan internal"
 usb_drive = "Drive USB"
 
 [installing]
+reflashed_plain = "Skyward was written back into the recovery partition."
 keep_sd_card = "Don't remove the SD card until the file is read."
 cancel_keep_sd_card = "Don't remove the SD card until the file is read. Going back cancels the install."
 until_keep_sd_card = "Don't remove the SD card or turn off the phone until the install finishes."
@@ -798,6 +802,7 @@ keep_power = "Jangan matikan ponsel sampai selesai di-flash."
 keep_usb_drive = "Jangan cabut drive USB sampai selesai di-flash."
 
 [installed]
+flashed_plain = "Flashed to the {partition} partition."
 choose_another = "Pilih file lain"
 send_again = "Kirim lagi"
 leave_rescue = "Keluar dari mode rescue"

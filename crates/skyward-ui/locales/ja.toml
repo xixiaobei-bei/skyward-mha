@@ -583,6 +583,8 @@ tap_to_see_why = "タップして原因を表示"
 no_second_system = "セカンドシステムなし"
 
 [skyward_update]
+in_plain = "Skyward {version} was written to the recovery partition."
+partly_plain = "Only part of the recovery partition was written; restarting to recovery may not start Skyward. Update again before restarting."
 updating = "アップデート中"
 updated = "アップデート済み"
 package = "パッケージ {size}"
@@ -673,6 +675,7 @@ checking = "確認中"
 to_see_files = "復号するとデバイス内のファイルを表示できます"
 
 [install]
+what_a_only = "Installs flashable zips and partition images. Only folders and .zip, .img files are listed."
 current_system = "現在のシステム"
 security_patch = "セキュリティパッチ"
 slot_detail = "{slot}、システムアップデートはスロット {other} にインストール"
@@ -703,6 +706,7 @@ storage = "内部ストレージ"
 usb_drive = "USB ドライブ"
 
 [installing]
+reflashed_plain = "Skyward was written back into the recovery partition."
 keep_sd_card = "Don't remove the SD card until the file is read."
 cancel_keep_sd_card = "Don't remove the SD card until the file is read. Going back cancels the install."
 until_keep_sd_card = "Don't remove the SD card or turn off the phone until the install finishes."
@@ -798,6 +802,7 @@ keep_power = "フラッシュが完了するまで電源を切らないでくだ
 keep_usb_drive = "フラッシュが完了するまで USB ドライブを抜かないでください。"
 
 [installed]
+flashed_plain = "Flashed to the {partition} partition."
 choose_another = "別のファイルを選択"
 send_again = "もう一度送信"
 leave_rescue = "レスキューモードを終了"

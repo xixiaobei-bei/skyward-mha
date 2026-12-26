@@ -828,9 +828,12 @@ pub fn install(cx: &Ctx) -> Frame {
     let from_sd = Action::Open(Screen::Choose(Place::SdCard));
     let mut out = hits(&methods.rows[methods.rows.len() - 4..], &[from_storage, from_usb, from_sd, Action::Sideload]);
     // A phone that can hold a second system installs one from here too.
-    let what = l.pick(match cx.state.dual_boot {
-        true => texts::install::WHAT_WITH_SECOND_SYSTEM,
-        false => texts::install::WHAT,
+    let what = l.pick(if i.slot.is_none() {
+        texts::install::WHAT_A_ONLY
+    } else if cx.state.dual_boot {
+        texts::install::WHAT_WITH_SECOND_SYSTEM
+    } else {
+        texts::install::WHAT
     });
     let y = widgets::footnote(&mut c, t, f, methods.bottom, what);
     let y = widgets::section(&mut c, t, f, y, l.pick(texts::common::OPTIONS));
@@ -949,6 +952,7 @@ fn reflashed(c: &mut Canvas, cx: &Ctx, y: f32) -> f32 {
         None => y,
         Some(Reflash::Written(written)) => {
             let said = match written.as_slice() {
+                [_] if cx.info.slot.is_none() => l.pick(texts::installing::REFLASHED_PLAIN).to_string(),
                 [slot] => texts::installing::reflashed_one(l, slot.letter()),
                 [a, b] => texts::installing::reflashed_two(l, a.letter(), b.letter()),
                 other => unreachable!("a phone has two slots, and Skyward went back into {other:?}"),
@@ -1276,7 +1280,11 @@ fn finished(
     let nothing_written = l.pick(installed::NOTHING_WRITTEN);
     match outcome {
         Outcome::Installed { slot, .. } => {
-            let detail = installed::to_slot(l, slot.letter());
+            let detail = if cx.info.slot.is_some() {
+                installed::to_slot(l, slot.letter())
+            } else {
+                l.pick(installed::INSTALLED).to_string()
+            };
             let y = widgets::list(c, t, f, top, &[standing(done, GREEN, Icon::Install, &detail)]).bottom;
             let next = widgets::list(c, t, f, y + gap, &[restart]);
             out.extend(hits(&next.rows, &[Action::RebootTo(Target::System)]));
@@ -1285,6 +1293,7 @@ fn finished(
         }
         Outcome::Flashed { partition, slots } => {
             let detail = match slots.as_slice() {
+                [_] if cx.info.slot.is_none() => installed::flashed_plain(l, partition),
                 [slot] => installed::flashed_one(l, partition, slot.letter()),
                 [a, b] => installed::flashed_two(l, partition, a.letter(), b.letter()),
                 other => unreachable!("a phone has two slots, and the image went to {other:?}"),
@@ -2367,7 +2376,11 @@ pub fn skyward_update(cx: &Ctx) -> Frame {
     let y = widgets::info_card(&mut c, t, f, y, &[(l.pick(texts::update::CURRENT_VERSION), VERSION.to_string())]);
     let y = widgets::section(&mut c, t, f, y, l.pick(texts::update::ONLINE));
     let y = skyward_online(&mut c, cx, y, &mut out);
-    let points = [l.pick(texts::skyward_update::FROM_GITHUB), l.pick(texts::skyward_update::BOTH_SLOTS), l.pick(texts::skyward_update::REBOOT_TO_USE)];
+    let mut points = vec![l.pick(texts::skyward_update::FROM_GITHUB)];
+    if cx.info.slot.is_some() {
+        points.push(l.pick(texts::skyward_update::BOTH_SLOTS));
+    }
+    points.push(l.pick(texts::skyward_update::REBOOT_TO_USE));
     let y = widgets::notes(&mut c, t, f, y + t.m.card_gap, l.pick(texts::common::NOTES), &points);
     Frame::new(t, fit(c, t, y), out, l.pick(texts::page::SKYWARD_UPDATE), top)
 }
@@ -2426,6 +2439,7 @@ fn skyward_online(c: &mut Canvas, cx: &Ctx, y: f32, out: &mut Vec<Hit>) -> f32 {
         }
         Some(SkywardJob { outcome: Some(SkywardEnd::Updated(slots)), .. }) => {
             let detail = match slots.as_slice() {
+                [_] if cx.info.slot.is_none() => texts::skyward_update::in_plain(l, version),
                 [slot] => texts::skyward_update::in_one(l, version, slot.letter()),
                 [a, b] => texts::skyward_update::in_two(l, version, a.letter(), b.letter()),
                 other => unreachable!("a phone has two slots, and Skyward went into {other:?}"),
@@ -2446,6 +2460,7 @@ fn skyward_online(c: &mut Canvas, cx: &Ctx, y: f32, out: &mut Vec<Hit>) -> f32 {
                 }
                 Some(SkywardEnd::WriteFailed(slots, why)) => {
                     let warning = match slots.as_slice() {
+                        [_] if cx.info.slot.is_none() => l.pick(texts::skyward_update::PARTLY_PLAIN).to_string(),
                         [slot] => texts::skyward_update::partly_one(l, slot.letter()),
                         [a, b] => texts::skyward_update::partly_two(l, a.letter(), b.letter()),
                         other => unreachable!("a phone has two slots, and Skyward was written to {other:?}"),

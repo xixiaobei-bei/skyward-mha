@@ -598,6 +598,8 @@ tap_to_see_why = "Торкніться, щоб побачити причину"
 no_second_system = "Другої системи немає"
 
 [skyward_update]
+in_plain = "Skyward {version} was written to the recovery partition."
+partly_plain = "Only part of the recovery partition was written; restarting to recovery may not start Skyward. Update again before restarting."
 updating = "Оновлюється"
 updated = "Оновлено"
 package = "Пакет {size}"
@@ -688,6 +690,7 @@ checking = "Перевірка"
 to_see_files = "Розшифруйте, щоб побачити файли телефона"
 
 [install]
+what_a_only = "Installs flashable zips and partition images. Only folders and .zip, .img files are listed."
 current_system = "Поточна система"
 security_patch = "Патч безпеки"
 slot_detail = "{slot}, оновлення системи встановлюється в слот {other}"
@@ -718,6 +721,7 @@ storage = "Внутрішня пам’ять"
 usb_drive = "USB-накопичувач"
 
 [installing]
+reflashed_plain = "Skyward was written back into the recovery partition."
 keep_sd_card = "Don't remove the SD card until the file is read."
 cancel_keep_sd_card = "Don't remove the SD card until the file is read. Going back cancels the install."
 until_keep_sd_card = "Don't remove the SD card or turn off the phone until the install finishes."
@@ -813,6 +817,7 @@ keep_power = "Не вимикайте телефон до завершення �
 keep_usb_drive = "Не виймайте USB-накопичувач до завершення прошивання."
 
 [installed]
+flashed_plain = "Flashed to the {partition} partition."
 choose_another = "Вибрати інший файл"
 send_again = "Надіслати ще раз"
 leave_rescue = "Вийти з режиму порятунку"

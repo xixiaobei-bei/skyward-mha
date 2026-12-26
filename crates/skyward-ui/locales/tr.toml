@@ -588,6 +588,8 @@ tap_to_see_why = "Nedenini görmek için dokunun"
 no_second_system = "İkinci sistem yok"
 
 [skyward_update]
+in_plain = "Skyward {version} was written to the recovery partition."
+partly_plain = "Only part of the recovery partition was written; restarting to recovery may not start Skyward. Update again before restarting."
 updating = "Güncelleniyor"
 updated = "Güncellendi"
 package = "Paket {size}"
@@ -678,6 +680,7 @@ checking = "Doğrulanıyor"
 to_see_files = "Telefonun dosyalarını görmek için şifreyi çözün"
 
 [install]
+what_a_only = "Installs flashable zips and partition images. Only folders and .zip, .img files are listed."
 current_system = "Geçerli sistem"
 security_patch = "Güvenlik yaması"
 slot_detail = "{slot}, sistem güncellemesi {other} slotuna yüklenir"
@@ -708,6 +711,7 @@ storage = "Dahili depolama"
 usb_drive = "USB bellek"
 
 [installing]
+reflashed_plain = "Skyward was written back into the recovery partition."
 keep_sd_card = "Don't remove the SD card until the file is read."
 cancel_keep_sd_card = "Don't remove the SD card until the file is read. Going back cancels the install."
 until_keep_sd_card = "Don't remove the SD card or turn off the phone until the install finishes."
@@ -803,6 +807,7 @@ keep_power = "Flashlama bitene kadar telefonu kapatmayın."
 keep_usb_drive = "Flashlama bitene kadar USB belleği çıkarmayın."
 
 [installed]
+flashed_plain = "Flashed to the {partition} partition."
 choose_another = "Başka dosya seç"
 send_again = "Yeniden gönder"
 leave_rescue = "Rescue modundan çık"
