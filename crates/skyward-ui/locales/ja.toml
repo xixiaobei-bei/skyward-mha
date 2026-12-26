@@ -684,6 +684,7 @@ flash_skyward_again = "Skyward を再フラッシュ"
 flash_skyward_again_note = "オンにすると、システムアップデートやフラッシュ用 zip で上書きされた recovery パーティションに、Skyward をもう一度フラッシュします。"
 
 [install.title]
+from_sd_card = "Install from an SD card"
 from_computer = "パソコンからインストール"
 from_storage = "内部ストレージからインストール"
 from_usb_drive = "USB ドライブからインストール"
@@ -693,6 +694,7 @@ security_update = "セキュリティアップデートをインストール"
 rescue = "レスキューモード"
 
 [place]
+sd_card = "SD card"
 storage = "内部ストレージ"
 usb_drive = "USB ドライブ"
 
@@ -1102,6 +1104,12 @@ boot = "ブートパーティション"
 system = "システムパーティション"
 data = "data パーティション"
 modem = "モデムと EFS"
+
+[sd_card]
+wanted = "Insert an SD card"
+unreadable = "This SD card can't be read"
+choose = "Choose a package on the SD card"
+unreadable_format = "This SD card can't be read: {why}"
 
 [usb_drive]
 unreadable = "この USB ドライブは読み取れません"

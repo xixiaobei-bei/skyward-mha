@@ -779,6 +779,7 @@ flash_skyward_again_note = "When on, Skyward goes back into the recovery partiti
 # How installing from each source is named: on the install page, and as
 # the title of the page that installs.
 [install.title]
+from_sd_card = "Install from an SD card"
 from_computer = "Install from a computer"
 from_storage = "Install from internal storage"
 from_usb_drive = "Install from a USB drive"
@@ -789,6 +790,7 @@ rescue = "Rescue mode"
 
 # What a place is called at the top of its folders.
 [place]
+sd_card = "SD card"
 storage = "Internal storage"
 usb_drive = "USB drive"
 
@@ -1247,6 +1249,12 @@ boot = "Boot partitions"
 system = "System partitions"
 data = "data partition"
 modem = "Modem and EFS"
+
+[sd_card]
+wanted = "Insert an SD card"
+unreadable = "This SD card can't be read"
+choose = "Choose a package on the SD card"
+unreadable_format = "This SD card can't be read: {why}"
 
 [usb_drive]
 unreadable = "This USB drive can't be read"

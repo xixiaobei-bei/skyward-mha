@@ -684,6 +684,7 @@ flash_skyward_again = "自动重新刷入 Skyward"
 flash_skyward_again_note = "开启后，安装系统更新或刷机包时被覆盖的 recovery 分区将重新刷入 Skyward。"
 
 [install.title]
+from_sd_card = "从 SD 卡安装"
 from_computer = "通过电脑安装"
 from_storage = "从内部存储安装"
 from_usb_drive = "从 U 盘安装"
@@ -693,6 +694,7 @@ security_update = "安装安全更新"
 rescue = "救援模式"
 
 [place]
+sd_card = "SD 卡"
 storage = "内部存储"
 usb_drive = "U 盘"
 
@@ -1102,6 +1104,12 @@ boot = "启动分区"
 system = "系统分区"
 data = "data 分区"
 modem = "基带与 EFS"
+
+[sd_card]
+wanted = "请插入 SD 卡"
+unreadable = "无法读取该 SD 卡"
+choose = "在 SD 卡中选择刷机包"
+unreadable_format = "无法读取该 SD 卡：{why}"
 
 [usb_drive]
 unreadable = "无法读取该 U 盘"

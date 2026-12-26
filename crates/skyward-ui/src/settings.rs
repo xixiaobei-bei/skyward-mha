@@ -132,6 +132,7 @@ impl Settings {
                 to: match state.backup_to {
                     Place::Storage => STORAGE,
                     Place::UsbDrive => USB_DRIVE,
+                    Place::SdCard => USB_DRIVE,
                 }
                 .to_string(),
                 compress: state.compress,

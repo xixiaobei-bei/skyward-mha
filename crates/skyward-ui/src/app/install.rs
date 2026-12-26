@@ -288,7 +288,8 @@ impl App {
     /// Install the file of `size` bytes at the full `path`, opened in the
     /// file manager, as a file chosen in a place installs.
     pub(super) fn install_opened(&mut self, path: String, size: u64, now: u64) -> Vec<Effect> {
-        let source = Source::Opened { drive: std::path::Path::new(&path).starts_with(USB_DRIVE) };
+        let p = std::path::Path::new(&path);
+        let source = Source::Opened { drive: p.starts_with(USB_DRIVE) || p.starts_with(SD_CARD) };
         let name = file_name(&path);
         self.install_named(source, name, size, Effect::InstallPath(path), now)
     }

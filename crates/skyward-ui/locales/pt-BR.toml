@@ -694,6 +694,7 @@ flash_skyward_again = "Flashar o Skyward de novo"
 flash_skyward_again_note = "Quando ativado, o Skyward volta para as partições recovery que uma atualização do sistema ou um zip flashável sobrescrever."
 
 [install.title]
+from_sd_card = "Install from an SD card"
 from_computer = "Instalar pelo computador"
 from_storage = "Instalar do armazenamento interno"
 from_usb_drive = "Instalar de um drive USB"
@@ -703,6 +704,7 @@ security_update = "Instalar atualização de segurança"
 rescue = "Modo de resgate"
 
 [place]
+sd_card = "SD card"
 storage = "Armazenamento interno"
 usb_drive = "Drive USB"
 
@@ -1116,6 +1118,12 @@ boot = "Partições de boot"
 system = "Partições do sistema"
 data = "partição data"
 modem = "Modem e EFS"
+
+[sd_card]
+wanted = "Insert an SD card"
+unreadable = "This SD card can't be read"
+choose = "Choose a package on the SD card"
+unreadable_format = "This SD card can't be read: {why}"
 
 [usb_drive]
 unreadable = "Este drive USB não pode ser lido"

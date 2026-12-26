@@ -732,6 +732,8 @@ impl App {
                         (Place::Storage, _) => DECRYPT_FIRST,
                         (Place::UsbDrive, Some(UsbDrive::Unreadable(_))) => USB_DRIVE_UNREADABLE,
                         (Place::UsbDrive, _) => USB_DRIVE_WANTED,
+                        (Place::SdCard, Some(UsbDrive::Unreadable(_))) => SD_CARD_UNREADABLE,
+                        (Place::SdCard, _) => SD_CARD_WANTED,
                     })
                 };
                 let backup = Effect::Backup { parts: s.backup, place: s.backup_to, compress: s.compress, verify: s.verify };

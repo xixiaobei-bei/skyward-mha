@@ -6,10 +6,15 @@ use super::*;
 /// Where the USB drive plugged in is shown.
 pub const USB_DRIVE: &str = "/mnt/usb";
 
+/// Where the SD card in the slot is shown.
+pub const SD_CARD: &str = "/mnt/sd-card";
+
 /// What a USB drive plugged in that cannot be read is said to be, and what
 /// is asked for while none is plugged in.
 pub const USB_DRIVE_UNREADABLE: Text = texts::usb_drive::UNREADABLE;
 pub const USB_DRIVE_WANTED: Text = texts::usb_drive::WANTED;
+pub const SD_CARD_UNREADABLE: Text = texts::sd_card::UNREADABLE;
+pub const SD_CARD_WANTED: Text = texts::sd_card::WANTED;
 
 /// Where a file to install is chosen from, and where backups go and are
 /// found.
@@ -20,6 +25,8 @@ pub enum Place {
     /// A USB drive plugged into the port, which the runtime shows read
     /// only.
     UsbDrive,
+    /// An SD card in the phone's card slot, shown read only.
+    SdCard,
 }
 
 /// The USB drive plugged in, as the runtime found it.
@@ -301,6 +308,28 @@ impl App {
     /// and one shown while its page is up is read at once. The backups
     /// listed are looked for again, and a backup on a drive gone leaves its
     /// page.
+    /// The runtime found the SD card in the slot, shown or not, or found
+    /// none; its page reads the card again as soon as it appears.
+    pub fn set_sd_card(&mut self, card: Option<UsbDrive>) -> Vec<Effect> {
+        if card == self.state.sd_card {
+            return Vec::new();
+        }
+        self.state.sd_card = card;
+        self.state.sd = Folder::new("");
+        self.refresh();
+        let page = Screen::Choose(Place::SdCard);
+        if self.screen() != page {
+            return Vec::new();
+        }
+        *self.top_mut() = (page, 0.0, Focus::Unset);
+        self.fling = None;
+        self.bounce = None;
+        self.seek = None;
+        self.pull = 0.0;
+        self.snap = true;
+        self.arrive_at(page)
+    }
+
     pub fn set_usb_drive(&mut self, drive: Option<UsbDrive>) -> Vec<Effect> {
         if drive == self.state.usb_drive {
             return Vec::new();
@@ -442,6 +471,19 @@ mod tests {
         app.set_place(Place::Storage, String::new(), Ok(Vec::new()), LISTED);
         assert!(app.key(Key::Back, 1000).is_empty());
         assert_eq!(app.screen(), Screen::Install, "from the top, back leaves");
+    }
+
+    #[test]
+    fn an_sd_card_shows_its_files_as_soon_as_it_is_inserted() {
+        let (f, i) = (fonts(), info());
+        let mut app = opened(Screen::Install, &f, &i);
+        let page = Screen::Choose(Place::SdCard);
+        assert!(app.set_sd_card(Some(UsbDrive::Shown)).is_empty());
+        assert_eq!(tap(&mut app, &f, &i, Action::Open(page)), vec![Effect::ReadPlace(Place::SdCard, String::new())]);
+        app.set_place(Place::SdCard, String::new(), Ok(vec![entry("rom.zip", FileKind::File)]), LISTED);
+        assert_eq!(tap(&mut app, &f, &i, Action::ChooseEntry(0)), vec![Effect::InstallFile(Place::SdCard, "rom.zip".into())]);
+        assert_eq!(app.state.source, Source::File(Place::SdCard));
+        assert!(app.set_sd_card(None).is_empty());
     }
 
     #[test]

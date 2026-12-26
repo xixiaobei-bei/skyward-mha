@@ -119,6 +119,10 @@ pub struct State {
     /// of the drive.
     pub usb_drive: Option<UsbDrive>,
     pub drive: Folder,
+    /// The SD card in the slot, as the runtime last found it, and the
+    /// folder of it a file to install is chosen in.
+    pub sd_card: Option<UsbDrive>,
+    pub sd: Folder,
     /// The entry the file page describes.
     pub file: Option<FileRow>,
     pub fastboot: Fastboot,
@@ -237,6 +241,8 @@ impl Default for State {
             storage: Folder::new(""),
             usb_drive: None,
             drive: Folder::new(""),
+            sd_card: None,
+            sd: Folder::new(""),
             file: None,
             fastboot: Fastboot { running: false, link: UsbLink::Unplugged },
             erase: Erase::default(),
@@ -286,6 +292,7 @@ impl State {
             Screen::Files => &self.files,
             Screen::Choose(Place::Storage) => &self.storage,
             Screen::Choose(Place::UsbDrive) => &self.drive,
+            Screen::Choose(Place::SdCard) => &self.sd,
             other => unreachable!("{other:?} lists no folder"),
         }
     }
@@ -295,6 +302,7 @@ impl State {
             Screen::Files => &mut self.files,
             Screen::Choose(Place::Storage) => &mut self.storage,
             Screen::Choose(Place::UsbDrive) => &mut self.drive,
+            Screen::Choose(Place::SdCard) => &mut self.sd,
             other => unreachable!("{other:?} lists no folder"),
         }
     }
@@ -305,6 +313,7 @@ impl State {
         match place {
             Place::Storage => self.data.storage_open(),
             Place::UsbDrive => self.usb_drive == Some(UsbDrive::Shown),
+            Place::SdCard => self.sd_card == Some(UsbDrive::Shown),
         }
     }
 

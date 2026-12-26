@@ -699,6 +699,7 @@ flash_skyward_again = "Прошивать Skyward заново"
 flash_skyward_again_note = "Если включено, Skyward заново записывается в разделы recovery, которые перезаписало обновление системы или прошиваемый zip."
 
 [install.title]
+from_sd_card = "Install from an SD card"
 from_computer = "Установка с компьютера"
 from_storage = "Установка из внутренней памяти"
 from_usb_drive = "Установка с USB-накопителя"
@@ -708,6 +709,7 @@ security_update = "Установка обновления безопаснос�
 rescue = "Режим спасения"
 
 [place]
+sd_card = "SD card"
 storage = "Внутренняя память"
 usb_drive = "USB-накопитель"
 
@@ -1123,6 +1125,12 @@ boot = "Загрузочные разделы"
 system = "Системные разделы"
 data = "Раздел data"
 modem = "Модем и EFS"
+
+[sd_card]
+wanted = "Insert an SD card"
+unreadable = "This SD card can't be read"
+choose = "Choose a package on the SD card"
+unreadable_format = "This SD card can't be read: {why}"
 
 [usb_drive]
 unreadable = "Не удалось прочитать этот USB-накопитель"

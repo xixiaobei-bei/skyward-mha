@@ -689,6 +689,7 @@ flash_skyward_again = "Flash lại Skyward"
 flash_skyward_again_note = "Khi bật, Skyward được ghi lại vào các phân vùng recovery bị bản cập nhật hệ thống hoặc gói zip flash ghi đè."
 
 [install.title]
+from_sd_card = "Install from an SD card"
 from_computer = "Cài từ máy tính"
 from_storage = "Cài từ bộ nhớ trong"
 from_usb_drive = "Cài từ ổ USB"
@@ -698,6 +699,7 @@ security_update = "Cài bản cập nhật bảo mật"
 rescue = "Chế độ cứu hộ"
 
 [place]
+sd_card = "SD card"
 storage = "Bộ nhớ trong"
 usb_drive = "Ổ USB"
 
@@ -1109,6 +1111,12 @@ boot = "Phân vùng khởi động"
 system = "Phân vùng hệ thống"
 data = "Phân vùng data"
 modem = "Modem và EFS"
+
+[sd_card]
+wanted = "Insert an SD card"
+unreadable = "This SD card can't be read"
+choose = "Choose a package on the SD card"
+unreadable_format = "This SD card can't be read: {why}"
 
 [usb_drive]
 unreadable = "Không đọc được ổ USB này"
