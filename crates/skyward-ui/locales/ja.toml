@@ -1265,3 +1265,9 @@ none = "インストールできるファイルなし"
 no_usb_drive = "USB ドライブなし"
 connect_usb_drive = "OTG で USB ドライブを接続すると、ここにファイルが表示されます。"
 usb_drive_format = "FAT32 または exFAT でフォーマットした USB ドライブを使用してください。{why}"
+
+[disable_fbe]
+title = "Disable forced data encryption"
+description = "Remove the fileencryption / forceencrypt flags from the vendor fstab so the data partition is no longer forcibly encrypted."
+note = "Takes effect after restarting into the system."
+slide = "Slide to disable forced encryption"

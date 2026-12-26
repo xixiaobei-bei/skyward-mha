@@ -134,7 +134,7 @@ pub fn confirm_label(which: Confirm, s: &State) -> (&'static str, bool) {
         Confirm::RunScript => (confirm::INSTALL, true),
         Confirm::Merge => (confirm::MERGE, true),
         Confirm::Relabel => (confirm::FIX, true),
-        Confirm::DisableFbe => (same("滑动以解除强制加密"), true),
+        Confirm::DisableFbe => (texts::disable_fbe::SLIDE, true),
         Confirm::SwitchSystem => (confirm::SWITCH_AND_REBOOT, false),
         Confirm::RemoveSystem => (confirm::REMOVE, true),
         Confirm::InstallSystem => (confirm::INSTALL, false),
@@ -1900,7 +1900,7 @@ pub fn advanced(cx: &Ctx) -> Frame {
         Row::new(l.pick(texts::page::FILES)).icon(BLUE, Icon::Folder),
         Row::new(l.pick(texts::page::TERMINAL)).icon(SLATE, Icon::Terminal),
         Row::new(l.pick(texts::page::RELABEL)).icon(PURPLE, Icon::Shield),
-        Row::new("解除 data 强制加密").icon(BLUE, Icon::Lock),
+        Row::new(l.pick(texts::disable_fbe::TITLE)).icon(BLUE, Icon::Lock),
         Row::new(l.pick(texts::page::FILESYSTEMS)).icon(RED, Icon::Mount),
         Row::new(l.pick(texts::page::LOGS)).icon(ORANGE, Icon::Log),
     ];
@@ -1927,14 +1927,13 @@ pub fn advanced(cx: &Ctx) -> Frame {
 /// does and a swipe to start it. dm-verity is left alone.
 pub fn disable_fbe(cx: &Ctx) -> Frame {
     let (t, f, s) = (cx.t, cx.f, cx.state);
+    let l = s.lang;
     let mut c = page(cx);
     let mut out = Vec::new();
     let top = t.m.content_top;
-    let title = "解除 data 强制加密";
-    let mut y = widgets::paragraph(&mut c, t, f, top,
-        "移除 vendor fstab 中的 fileencryption / forceencrypt 标志，让 data 分区不再被强制加密。");
-    y = widgets::footnote(&mut c, t, f, y,
-        "重启系统后生效。");
+    let title = l.pick(texts::disable_fbe::TITLE);
+    let mut y = widgets::paragraph(&mut c, t, f, top, l.pick(texts::disable_fbe::DESCRIPTION));
+    y = widgets::footnote(&mut c, t, f, y, l.pick(texts::disable_fbe::NOTE));
     let (label, danger) = confirm_label(Confirm::DisableFbe, cx.state);
     let track = widgets::confirm(&mut c, t, f, y + t.m.dp(24.0), label, danger, s.confirm);
     out.push(Hit { rect: track, action: Action::Confirm(Confirm::DisableFbe) });

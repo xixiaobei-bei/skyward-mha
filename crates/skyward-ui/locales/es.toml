@@ -1279,3 +1279,9 @@ none = "Aquí no hay nada que instalar"
 no_usb_drive = "Sin unidad USB"
 connect_usb_drive = "Conecta una unidad USB por OTG para ver aquí sus archivos."
 usb_drive_format = "Usa una unidad USB con formato FAT32 o exFAT. {why}"
+
+[disable_fbe]
+title = "Disable forced data encryption"
+description = "Remove the fileencryption / forceencrypt flags from the vendor fstab so the data partition is no longer forcibly encrypted."
+note = "Takes effect after restarting into the system."
+slide = "Slide to disable forced encryption"

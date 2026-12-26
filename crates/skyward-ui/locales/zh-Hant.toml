@@ -1265,3 +1265,9 @@ none = "沒有可安裝的檔案"
 no_usb_drive = "未連接 USB 隨身碟"
 connect_usb_drive = "透過 OTG 連接 USB 隨身碟後，將在此顯示其中的檔案。"
 usb_drive_format = "請使用 FAT32 或 exFAT 格式的 USB 隨身碟。{why}"
+
+[disable_fbe]
+title = "解除 data 强制加密"
+description = "移除 vendor fstab 中的 fileencryption / forceencrypt 标志，让 data 分区不再被强制加密。"
+note = "重启系统后生效。"
+slide = "滑动以解除强制加密"
