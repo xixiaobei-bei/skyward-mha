@@ -1045,7 +1045,8 @@ pub fn installing(cx: &Ctx) -> Frame {
                 Source::Computer => texts::installing::CANCEL_ENDS_SIDELOAD,
                 Source::Rescue => texts::installing::CANCEL_LEAVES_RESCUE,
                 Source::File(Place::Storage) | Source::Opened { drive: false } | Source::Asked { .. } => texts::installing::CANCEL,
-                Source::File(Place::UsbDrive | Place::SdCard) | Source::Opened { drive: true } => texts::installing::CANCEL_KEEP_USB_DRIVE,
+                Source::File(Place::UsbDrive) | Source::Opened { drive: true } => texts::installing::CANCEL_KEEP_USB_DRIVE,
+                Source::File(Place::SdCard) => texts::installing::CANCEL_KEEP_SD_CARD,
             });
             widgets::footnote(&mut c, t, f, y, note)
         }
@@ -1055,7 +1056,8 @@ pub fn installing(cx: &Ctx) -> Frame {
             match s.source {
                 Source::Computer | Source::Rescue => widgets::footnote(&mut c, t, f, y, l.pick(texts::installing::KEEP_CABLE)),
                 Source::File(Place::Storage) | Source::Opened { drive: false } | Source::Asked { .. } => y,
-                Source::File(Place::UsbDrive | Place::SdCard) | Source::Opened { drive: true } => widgets::footnote(&mut c, t, f, y, l.pick(texts::installing::KEEP_USB_DRIVE)),
+                Source::File(Place::UsbDrive) | Source::Opened { drive: true } => widgets::footnote(&mut c, t, f, y, l.pick(texts::installing::KEEP_USB_DRIVE)),
+                Source::File(Place::SdCard) => widgets::footnote(&mut c, t, f, y, l.pick(texts::installing::KEEP_SD_CARD)),
             }
         }
         Install::Choosing(choice) => {
@@ -1154,7 +1156,8 @@ pub fn installing(cx: &Ctx) -> Frame {
             let keep = l.pick(match s.source {
                 Source::Computer | Source::Rescue => texts::flash::KEEP_CABLE,
                 Source::File(Place::Storage) | Source::Opened { drive: false } | Source::Asked { .. } => texts::flash::KEEP_POWER,
-                Source::File(Place::UsbDrive | Place::SdCard) | Source::Opened { drive: true } => texts::flash::KEEP_USB_DRIVE,
+                Source::File(Place::UsbDrive) | Source::Opened { drive: true } => texts::flash::KEEP_USB_DRIVE,
+                Source::File(Place::SdCard) => texts::flash::KEEP_SD_CARD,
             });
             widgets::footnote(&mut c, t, f, y, keep)
         }
@@ -1242,7 +1245,8 @@ fn until_installed(l: Lang, source: Source) -> &'static str {
     l.pick(match source {
         Source::Computer | Source::Rescue => texts::installing::UNTIL_KEEP_CABLE,
         Source::File(Place::Storage) | Source::Opened { drive: false } | Source::Asked { .. } => texts::installing::UNTIL_KEEP_POWER,
-        Source::File(Place::UsbDrive | Place::SdCard) | Source::Opened { drive: true } => texts::installing::UNTIL_KEEP_USB_DRIVE,
+        Source::File(Place::UsbDrive) | Source::Opened { drive: true } => texts::installing::UNTIL_KEEP_USB_DRIVE,
+        Source::File(Place::SdCard) => texts::installing::UNTIL_KEEP_SD_CARD,
     })
 }
 

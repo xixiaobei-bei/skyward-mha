@@ -368,6 +368,8 @@ other_serial = "Yêu cầu chỉ dành cho các thiết bị có số sê-ri nh�
 no_serial = "Yêu cầu không ghi số sê-ri nào."
 
 [install.failed]
+transfer_sd = "Couldn't read the package. Check the SD card and try again."
+unreadable_sd = "Couldn't read the file. Check the SD card and try again."
 signature_send = "Xác minh chữ ký của gói thất bại. Hãy gửi gói chính thức."
 signature_choose = "Xác minh chữ ký của gói thất bại. Hãy chọn gói chính thức."
 damaged = "Gói bị hỏng. Hãy tải xuống lại."
@@ -706,6 +708,9 @@ storage = "Bộ nhớ trong"
 usb_drive = "Ổ USB"
 
 [installing]
+keep_sd_card = "Don't remove the SD card until the file is read."
+cancel_keep_sd_card = "Don't remove the SD card until the file is read. Going back cancels the install."
+until_keep_sd_card = "Don't remove the SD card or turn off the phone until the install finishes."
 update_writing = "Bước 1/3: ghi hệ thống mới {p}%"
 update_verifying = "Bước 2/3: xác minh {partition} ({n}/{count})"
 update_finishing = "Bước 3/3: hoàn tất"
@@ -781,6 +786,7 @@ to_slot = "Hệ thống mới được cài vào khe {slot}, khe này sẽ chạ
 starts_after_reboot = "Hệ thống mới sẽ chạy sau khi khởi động lại."
 
 [flash]
+keep_sd_card = "Don't remove the SD card until flashing finishes."
 partition = "Phân vùng"
 current_slot = "Khe hiện tại {slot}"
 other_slot = "Khe còn lại {slot}"

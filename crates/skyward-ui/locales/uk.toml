@@ -374,6 +374,8 @@ other_serial = "Запит призначено лише для пристрої
 no_serial = "У запиті не вказано серійного номера."
 
 [install.failed]
+transfer_sd = "Couldn't read the package. Check the SD card and try again."
+unreadable_sd = "Couldn't read the file. Check the SD card and try again."
 signature_send = "Підпис пакета не пройшов перевірку. Надішліть офіційний пакет."
 signature_choose = "Підпис пакета не пройшов перевірку. Виберіть офіційний пакет."
 damaged = "Пакет пошкоджено. Завантажте його ще раз."
@@ -716,6 +718,9 @@ storage = "Внутрішня пам’ять"
 usb_drive = "USB-накопичувач"
 
 [installing]
+keep_sd_card = "Don't remove the SD card until the file is read."
+cancel_keep_sd_card = "Don't remove the SD card until the file is read. Going back cancels the install."
+until_keep_sd_card = "Don't remove the SD card or turn off the phone until the install finishes."
 update_writing = "Крок 1 із 3: запис нової системи {p}%"
 update_verifying = "Крок 2 із 3: перевірка {partition} ({n}/{count})"
 update_finishing = "Крок 3 із 3: завершення"
@@ -791,6 +796,7 @@ to_slot = "Нова система встановлюється в слот {slo
 starts_after_reboot = "Нова система запускається після перезапуску."
 
 [flash]
+keep_sd_card = "Don't remove the SD card until flashing finishes."
 partition = "Розділ"
 current_slot = "Поточний слот {slot}"
 other_slot = "Інший слот {slot}"

@@ -365,6 +365,8 @@ other_serial = "Permintaan ini hanya untuk perangkat dengan nomor seri tertentu,
 no_serial = "Permintaan ini tidak menyebutkan nomor seri."
 
 [install.failed]
+transfer_sd = "Couldn't read the package. Check the SD card and try again."
+unreadable_sd = "Couldn't read the file. Check the SD card and try again."
 signature_send = "Tanda tangan paket gagal diverifikasi. Kirim paket resmi."
 signature_choose = "Tanda tangan paket gagal diverifikasi. Pilih paket resmi."
 damaged = "Paket rusak. Download lagi."
@@ -701,6 +703,9 @@ storage = "Penyimpanan internal"
 usb_drive = "Drive USB"
 
 [installing]
+keep_sd_card = "Don't remove the SD card until the file is read."
+cancel_keep_sd_card = "Don't remove the SD card until the file is read. Going back cancels the install."
+until_keep_sd_card = "Don't remove the SD card or turn off the phone until the install finishes."
 update_writing = "Langkah 1 dari 3: menulis sistem baru {p}%"
 update_verifying = "Langkah 2 dari 3: memverifikasi {partition} ({n}/{count})"
 update_finishing = "Langkah 3 dari 3: menyelesaikan"
@@ -776,6 +781,7 @@ to_slot = "Sistem baru diinstal ke slot {slot}, yang booting setelah mulai ulang
 starts_after_reboot = "Sistem baru booting setelah mulai ulang."
 
 [flash]
+keep_sd_card = "Don't remove the SD card until flashing finishes."
 partition = "Partisi"
 current_slot = "Slot saat ini {slot}"
 other_slot = "Slot lainnya {slot}"

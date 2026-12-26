@@ -374,6 +374,8 @@ other_serial = "Żądanie jest przeznaczone tylko dla urządzeń o określonych 
 no_serial = "Żądanie nie podaje żadnego numeru seryjnego."
 
 [install.failed]
+transfer_sd = "Couldn't read the package. Check the SD card and try again."
+unreadable_sd = "Couldn't read the file. Check the SD card and try again."
 signature_send = "Podpis paczki nie przeszedł weryfikacji. Wyślij oficjalną paczkę."
 signature_choose = "Podpis paczki nie przeszedł weryfikacji. Wybierz oficjalną paczkę."
 damaged = "Paczka jest uszkodzona. Pobierz ją ponownie."
@@ -716,6 +718,9 @@ storage = "Pamięć wewnętrzna"
 usb_drive = "Dysk USB"
 
 [installing]
+keep_sd_card = "Don't remove the SD card until the file is read."
+cancel_keep_sd_card = "Don't remove the SD card until the file is read. Going back cancels the install."
+until_keep_sd_card = "Don't remove the SD card or turn off the phone until the install finishes."
 update_writing = "Krok 1 z 3: zapisywanie nowego systemu {p}%"
 update_verifying = "Krok 2 z 3: weryfikowanie {partition} ({n}/{count})"
 update_finishing = "Krok 3 z 3: kończenie"
@@ -791,6 +796,7 @@ to_slot = "Nowy system instaluje się w slocie {slot}, który uruchamia się po 
 starts_after_reboot = "Nowy system uruchamia się po restarcie."
 
 [flash]
+keep_sd_card = "Don't remove the SD card until flashing finishes."
 partition = "Partycja"
 current_slot = "Bieżący slot {slot}"
 other_slot = "Drugi slot {slot}"

@@ -365,6 +365,8 @@ other_serial = "このリクエストは特定のシリアル番号のデバイ�
 no_serial = "このリクエストにはシリアル番号が記載されていません。"
 
 [install.failed]
+transfer_sd = "Couldn't read the package. Check the SD card and try again."
+unreadable_sd = "Couldn't read the file. Check the SD card and try again."
 signature_send = "パッケージの署名を検証できませんでした。公式パッケージを送信してください。"
 signature_choose = "パッケージの署名を検証できませんでした。公式パッケージを選択してください。"
 damaged = "パッケージが破損しています。もう一度ダウンロードしてください。"
@@ -701,6 +703,9 @@ storage = "内部ストレージ"
 usb_drive = "USB ドライブ"
 
 [installing]
+keep_sd_card = "Don't remove the SD card until the file is read."
+cancel_keep_sd_card = "Don't remove the SD card until the file is read. Going back cancels the install."
+until_keep_sd_card = "Don't remove the SD card or turn off the phone until the install finishes."
 update_writing = "ステップ 1/3：新しいシステムを書き込み中 {p}%"
 update_verifying = "ステップ 2/3：{partition} を検証中（{n}/{count}）"
 update_finishing = "ステップ 3/3：インストールを完了中"
@@ -776,6 +781,7 @@ to_slot = "新しいシステムはスロット {slot} にインストールさ�
 starts_after_reboot = "再起動後に新しいシステムが起動します。"
 
 [flash]
+keep_sd_card = "Don't remove the SD card until flashing finishes."
 partition = "パーティション"
 current_slot = "現在のスロット {slot}"
 other_slot = "もう一方のスロット {slot}"

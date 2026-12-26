@@ -427,6 +427,8 @@ no_serial = "The request names no serial number."
 
 # What went wrong installing a package.
 [install.failed]
+transfer_sd = "Couldn't read the package. Check the SD card and try again."
+unreadable_sd = "Couldn't read the file. Check the SD card and try again."
 signature_send = "The package's signature didn't verify. Send an official package."
 signature_choose = "The package's signature didn't verify. Choose an official package."
 damaged = "The package is damaged. Download it again."
@@ -798,6 +800,9 @@ usb_drive = "USB drive"
 
 # The page that installs a package, step by step.
 [installing]
+keep_sd_card = "Don't remove the SD card until the file is read."
+cancel_keep_sd_card = "Don't remove the SD card until the file is read. Going back cancels the install."
+until_keep_sd_card = "Don't remove the SD card or turn off the phone until the install finishes."
 update_writing = "Step 1 of 3: writing the new system {p}%"
 update_verifying = "Step 2 of 3: verifying {partition} ({n}/{count})"
 update_finishing = "Step 3 of 3: finishing"
@@ -879,6 +884,7 @@ starts_after_reboot = "The new system starts after a reboot."
 
 # Flashing an image to a partition.
 [flash]
+keep_sd_card = "Don't remove the SD card until flashing finishes."
 partition = "Partition"
 current_slot = "Current slot {slot}"
 other_slot = "Other slot {slot}"

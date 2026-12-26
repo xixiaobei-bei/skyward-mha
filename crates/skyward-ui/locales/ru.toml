@@ -374,6 +374,8 @@ other_serial = "Запрос предназначен только для уст
 no_serial = "В запросе не указан серийный номер."
 
 [install.failed]
+transfer_sd = "Couldn't read the package. Check the SD card and try again."
+unreadable_sd = "Couldn't read the file. Check the SD card and try again."
 signature_send = "Подпись пакета не прошла проверку. Отправьте официальный пакет."
 signature_choose = "Подпись пакета не прошла проверку. Выберите официальный пакет."
 damaged = "Пакет повреждён. Скачайте его заново."
@@ -716,6 +718,9 @@ storage = "Внутренняя память"
 usb_drive = "USB-накопитель"
 
 [installing]
+keep_sd_card = "Don't remove the SD card until the file is read."
+cancel_keep_sd_card = "Don't remove the SD card until the file is read. Going back cancels the install."
+until_keep_sd_card = "Don't remove the SD card or turn off the phone until the install finishes."
 update_writing = "Шаг 1 из 3: запись новой системы {p}%"
 update_verifying = "Шаг 2 из 3: проверка {partition} ({n}/{count})"
 update_finishing = "Шаг 3 из 3: завершение"
@@ -791,6 +796,7 @@ to_slot = "Новая система устанавливается в слот 
 starts_after_reboot = "Новая система запустится после перезагрузки."
 
 [flash]
+keep_sd_card = "Don't remove the SD card until flashing finishes."
 partition = "Раздел"
 current_slot = "Текущий слот {slot}"
 other_slot = "Другой слот {slot}"

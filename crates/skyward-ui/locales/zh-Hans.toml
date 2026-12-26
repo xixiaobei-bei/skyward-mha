@@ -365,6 +365,8 @@ other_serial = "该请求仅适用于指定序列号的设备，不包括本机�
 no_serial = "该请求未注明设备序列号。"
 
 [install.failed]
+transfer_sd = "读取更新包失败，请检查 SD 卡连接后重试。"
+unreadable_sd = "读取文件失败，请检查 SD 卡连接后重试。"
 signature_send = "更新包签名验证失败，请发送官方更新包。"
 signature_choose = "更新包签名验证失败，请选择官方更新包。"
 damaged = "更新包已损坏，请重新下载。"
@@ -701,6 +703,9 @@ storage = "内部存储"
 usb_drive = "U 盘"
 
 [installing]
+keep_sd_card = "读取完成前，请不要拔出 SD 卡。"
+cancel_keep_sd_card = "读取完成前，请不要拔出 SD 卡。返回将取消安装。"
+until_keep_sd_card = "安装完成前，请不要拔出 SD 卡或关机。"
 update_writing = "第 1 步，共 3 步：写入新系统 {p}%"
 update_verifying = "第 2 步，共 3 步：校验 {partition}（{n}/{count}）"
 update_finishing = "第 3 步，共 3 步：完成安装"
@@ -776,6 +781,7 @@ to_slot = "新系统将安装到槽位 {slot}，重启后将从该槽位启动�
 starts_after_reboot = "重启后将从新系统启动。"
 
 [flash]
+keep_sd_card = "刷入完成前，请不要拔出 SD 卡。"
 partition = "分区"
 current_slot = "当前槽位 {slot}"
 other_slot = "另一个槽位 {slot}"

@@ -875,7 +875,8 @@ pub fn failure(l: Lang, f: &Failure, source: Source) -> (String, Option<String>)
                 (Trouble::NoSpace, _) => failed::NO_SPACE,
                 (Trouble::Transfer, Source::Computer | Source::Rescue) => failed::TRANSFER_CABLE,
                 (Trouble::Transfer, Source::File(Place::Storage) | Source::Opened { drive: false } | Source::Asked { .. }) => failed::TRANSFER,
-                (Trouble::Transfer, Source::File(Place::UsbDrive | Place::SdCard) | Source::Opened { drive: true }) => failed::TRANSFER_DRIVE,
+                (Trouble::Transfer, Source::File(Place::UsbDrive) | Source::Opened { drive: true }) => failed::TRANSFER_DRIVE,
+                (Trouble::Transfer, Source::File(Place::SdCard)) => failed::TRANSFER_SD,
                 (Trouble::Write, _) => failed::WRITE,
                 (Trouble::Verify, _) => failed::VERIFY,
                 (Trouble::PostInstall, _) => failed::POST_INSTALL,
@@ -888,6 +889,7 @@ pub fn failure(l: Lang, f: &Failure, source: Source) -> (String, Option<String>)
         Failure::Disconnected => (said(failed::DISCONNECTED), None),
         Failure::Unreadable(why) => match source {
             Source::File(Place::UsbDrive) | Source::Opened { drive: true } => (said(failed::UNREADABLE_DRIVE), Some(why.clone())),
+            Source::File(Place::SdCard) => (said(failed::UNREADABLE_SD), Some(why.clone())),
             _ => (said(failed::UNREADABLE), Some(why.clone())),
         },
         Failure::Changed => match sent(source) {
