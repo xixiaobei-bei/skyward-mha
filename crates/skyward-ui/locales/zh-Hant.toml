@@ -288,6 +288,7 @@ socket = "通訊端"
 other = "{n} 項"
 
 [image]
+system = "系统镜像"
 recovery = "復原模式映像檔"
 boot = "啟動映像檔"
 vendor_boot = "vendor_boot 映像檔"
@@ -295,6 +296,7 @@ dtbo = "dtbo 映像檔"
 vbmeta = "vbmeta 映像檔"
 
 [image.holds]
+filesystem = "包含文件系统镜像"
 kernel_and_recovery_ramdisk = "包含核心和復原模式 ramdisk"
 recovery_ramdisk = "僅包含復原模式 ramdisk"
 kernel_and_generic_ramdisk = "包含核心和通用 ramdisk"

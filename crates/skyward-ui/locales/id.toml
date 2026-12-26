@@ -288,6 +288,7 @@ socket = "Soket"
 other = "{n} item"
 
 [image]
+system = "System image"
 recovery = "Image recovery"
 boot = "Image boot"
 vendor_boot = "Image vendor_boot"
@@ -295,6 +296,7 @@ dtbo = "Image dtbo"
 vbmeta = "Image vbmeta"
 
 [image.holds]
+filesystem = "Holds a filesystem image"
 kernel_and_recovery_ramdisk = "Berisi kernel dan ramdisk recovery"
 recovery_ramdisk = "Hanya berisi ramdisk recovery"
 kernel_and_generic_ramdisk = "Berisi kernel dan ramdisk generik"

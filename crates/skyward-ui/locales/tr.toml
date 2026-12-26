@@ -289,6 +289,7 @@ one = "{n} öğe"
 other = "{n} öğe"
 
 [image]
+system = "System image"
 recovery = "Kurtarma imajı"
 boot = "Önyükleme imajı"
 vendor_boot = "vendor_boot imajı"
@@ -296,6 +297,7 @@ dtbo = "dtbo imajı"
 vbmeta = "vbmeta imajı"
 
 [image.holds]
+filesystem = "Holds a filesystem image"
 kernel_and_recovery_ramdisk = "Çekirdek ve kurtarma ramdisk'i içerir"
 recovery_ramdisk = "Yalnızca kurtarma ramdisk'i içerir"
 kernel_and_generic_ramdisk = "Çekirdek ve genel ramdisk içerir"

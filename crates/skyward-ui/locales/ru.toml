@@ -291,6 +291,7 @@ many = "{n} объектов"
 other = "{n} объекта"
 
 [image]
+system = "System image"
 recovery = "Образ рекавери"
 boot = "Загрузочный образ"
 vendor_boot = "Образ vendor_boot"
@@ -298,6 +299,7 @@ dtbo = "Образ dtbo"
 vbmeta = "Образ vbmeta"
 
 [image.holds]
+filesystem = "Holds a filesystem image"
 kernel_and_recovery_ramdisk = "Содержит ядро и ramdisk рекавери"
 recovery_ramdisk = "Содержит только ramdisk рекавери"
 kernel_and_generic_ramdisk = "Содержит ядро и общий ramdisk"

@@ -289,6 +289,7 @@ one = "{n} Element"
 other = "{n} Elemente"
 
 [image]
+system = "System image"
 recovery = "Recovery-Image"
 boot = "Boot-Image"
 vendor_boot = "vendor_boot-Image"
@@ -296,6 +297,7 @@ dtbo = "dtbo-Image"
 vbmeta = "vbmeta-Image"
 
 [image.holds]
+filesystem = "Holds a filesystem image"
 kernel_and_recovery_ramdisk = "Enthält einen Kernel und eine Recovery-Ramdisk"
 recovery_ramdisk = "Enthält nur eine Recovery-Ramdisk"
 kernel_and_generic_ramdisk = "Enthält einen Kernel und eine generische Ramdisk"

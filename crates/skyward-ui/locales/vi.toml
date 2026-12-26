@@ -289,6 +289,7 @@ one = "{n} mục"
 other = "{n} mục"
 
 [image]
+system = "System image"
 recovery = "Ảnh recovery"
 boot = "Ảnh khởi động"
 vendor_boot = "Ảnh vendor_boot"
@@ -296,6 +297,7 @@ dtbo = "Ảnh dtbo"
 vbmeta = "Ảnh vbmeta"
 
 [image.holds]
+filesystem = "Holds a filesystem image"
 kernel_and_recovery_ramdisk = "Chứa kernel và ramdisk recovery"
 recovery_ramdisk = "Chỉ chứa ramdisk recovery"
 kernel_and_generic_ramdisk = "Chứa kernel và ramdisk chung"

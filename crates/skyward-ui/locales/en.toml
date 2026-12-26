@@ -340,6 +340,7 @@ other = "{n} items"
 
 # What an image is, and what it holds.
 [image]
+system = "System image"
 recovery = "Recovery image"
 boot = "Boot image"
 vendor_boot = "vendor_boot image"
@@ -347,6 +348,7 @@ dtbo = "dtbo image"
 vbmeta = "vbmeta image"
 
 [image.holds]
+filesystem = "Holds a filesystem image"
 kernel_and_recovery_ramdisk = "Holds a kernel and a recovery ramdisk"
 recovery_ramdisk = "Holds a recovery ramdisk alone"
 kernel_and_generic_ramdisk = "Holds a kernel and a generic ramdisk"

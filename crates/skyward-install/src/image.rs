@@ -17,6 +17,11 @@ const VENDOR_BOOT_MAGIC: &[u8] = b"VNDRBOOT";
 /// A dtbo image starts with this, big-endian.
 const DTBO_MAGIC: &[u8] = &[0xd7, 0xb7, 0xab, 0x1e];
 const VBMETA_MAGIC: &[u8] = b"AVB0";
+const SPARSE_MAGIC: [u8; 4] = [0x3a, 0xff, 0x26, 0xed];
+const EXT4_MAGIC: [u8; 2] = [0x53, 0xef];
+const EROFS_MAGIC: [u8; 4] = [0xe2, 0xe1, 0xf5, 0xe0];
+const EXT4_SUPER_OFFSET: usize = 0x400;
+const EXT4_MAGIC_OFFSET: usize = 0x438;
 
 /// How a ramdisk is packed, by its first bytes: LZ4 in the legacy framing
 /// Android uses or the standard one, gzip, or a bare newc archive.
@@ -42,6 +47,8 @@ pub enum ImageKind {
     VendorBoot,
     Dtbo,
     Vbmeta,
+    /// A raw or sparse filesystem image for a partition such as system.
+    System,
 }
 
 /// The ramdisk a boot image carries.
@@ -67,6 +74,7 @@ impl ImageKind {
             ImageKind::VendorBoot => &["vendor_boot"],
             ImageKind::Dtbo => &["dtbo"],
             ImageKind::Vbmeta => &["vbmeta", "vbmeta_system", "vbmeta_vendor"],
+            ImageKind::System => &["system"],
         }
     }
 }
@@ -96,6 +104,15 @@ pub fn detect<R: Read + Seek>(file: &mut R, head: &[u8]) -> Result<Option<ImageK
     }
     if head.starts_with(VBMETA_MAGIC) {
         return Ok(Some(ImageKind::Vbmeta));
+    }
+    if head.starts_with(&SPARSE_MAGIC) {
+        return Ok(Some(ImageKind::System));
+    }
+    if head.len() >= EXT4_MAGIC_OFFSET + 2 && head[EXT4_MAGIC_OFFSET..EXT4_MAGIC_OFFSET + 2] == EXT4_MAGIC {
+        return Ok(Some(ImageKind::System));
+    }
+    if head.len() >= EXT4_SUPER_OFFSET + 4 && head[EXT4_SUPER_OFFSET..EXT4_SUPER_OFFSET + 4] == EROFS_MAGIC {
+        return Ok(Some(ImageKind::System));
     }
     Ok(None)
 }
@@ -173,26 +190,204 @@ pub fn device_config<R: Read + Seek>(file: &mut R) -> Result<Option<Vec<u8>>> {
     find(ramdisk, |name| name == skyward_config::ramdisk::CONFIG, read).context("read the ramdisk")
 }
 
-/// The partition `name` of `slot` among the links in `dir`.
+/// The partition `name` of `slot` among the links in `dir`. A-only phones
+/// name their partitions without a slot suffix.
 pub fn device(dir: &Path, name: &str, slot: Slot) -> PathBuf {
-    dir.join(format!("{name}{}", slot.suffix()))
+    let a = dir.join(format!("{name}{}", Slot::A.suffix()));
+    let b = dir.join(format!("{name}{}", Slot::B.suffix()));
+    if a.try_exists().unwrap_or(false) && b.try_exists().unwrap_or(false) {
+        dir.join(format!("{name}{}", slot.suffix()))
+    } else {
+        dir.join(name)
+    }
 }
 
-/// The partitions `kind` fits that this phone has in both slots, among the
-/// links in `dir`, the likeliest first.
+/// The partitions `kind` fits that this phone has, among the links in
+/// `dir`, the likeliest first.
 pub fn partitions(kind: ImageKind, dir: &Path) -> Result<Vec<&'static str>> {
     let mut found = Vec::new();
     for name in kind.partitions() {
-        let mut has = true;
-        for slot in [Slot::A, Slot::B] {
-            let path = device(dir, name, slot);
-            has &= path.try_exists().with_context(|| format!("look for {}", path.display()))?;
-        }
+        let a = dir.join(format!("{name}{}", Slot::A.suffix()));
+        let b = dir.join(format!("{name}{}", Slot::B.suffix()));
+        let single = dir.join(name);
+        let has = (a.try_exists().with_context(|| format!("look for {}", a.display()))?
+            && b.try_exists().with_context(|| format!("look for {}", b.display()))?)
+            || single.try_exists().with_context(|| format!("look for {}", single.display()))?;
         if has {
             found.push(*name);
         }
     }
     Ok(found)
+}
+
+/// A partition image opened for writing: raw as it is, or an Android sparse
+/// image expanded as it is read, with its size in bytes once expanded.
+pub enum ImageInput {
+    Raw(BufReader<std::fs::File>),
+    Sparse(SparseInput<BufReader<std::fs::File>>),
+}
+
+impl ImageInput {
+    pub fn open(path: &Path) -> Result<(ImageInput, u64)> {
+        let inner = BufReader::new(std::fs::File::open(path).with_context(|| format!("open {}", path.display()))?);
+        if is_sparse(inner.get_ref())? {
+            let sparse = SparseInput::new(inner)?;
+            let size = sparse.size;
+            return Ok((ImageInput::Sparse(sparse), size));
+        }
+        let size = inner.get_ref().metadata().context("stat the package")?.len();
+        Ok((ImageInput::Raw(inner), size))
+    }
+}
+
+impl Read for ImageInput {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        match self {
+            ImageInput::Raw(r) => r.read(buf),
+            ImageInput::Sparse(s) => s.read(buf),
+        }
+    }
+}
+
+impl Seek for ImageInput {
+    fn seek(&mut self, pos: SeekFrom) -> io::Result<u64> {
+        match self {
+            ImageInput::Raw(r) => r.seek(pos),
+            ImageInput::Sparse(s) => s.seek(pos),
+        }
+    }
+}
+
+/// An Android sparse file read as the raw partition image it expands to.
+pub struct SparseInput<R: Read + Seek> {
+    inner: R,
+    data_start: u64,
+    chunk_header_size: u16,
+    blk_size: u64,
+    size: u64,
+    pos: u64,
+    left: u64,
+    fill: [u8; 4],
+    raw: bool,
+}
+
+fn is_sparse(inner: &std::fs::File) -> Result<bool> {
+    use std::os::unix::fs::FileExt;
+    let mut head = [0u8; 4];
+    inner.read_exact_at(&mut head, 0).context("read the package's magic")?;
+    Ok(head == SPARSE_MAGIC)
+}
+
+impl<R: Read + Seek> SparseInput<R> {
+    fn new(mut inner: R) -> Result<SparseInput<R>> {
+        let mut hdr = [0u8; 28];
+        inner.read_exact(&mut hdr).context("read the sparse header")?;
+        ensure!(hdr[0..4] == SPARSE_MAGIC, "not a sparse image");
+        let file_hdr_size = u16::from_le_bytes([hdr[8], hdr[9]]);
+        let chunk_header_size = u16::from_le_bytes([hdr[10], hdr[11]]);
+        let blk_size = u32::from_le_bytes([hdr[12], hdr[13], hdr[14], hdr[15]]) as u64;
+        let total_blks = u32::from_le_bytes([hdr[16], hdr[17], hdr[18], hdr[19]]) as u64;
+        ensure!(file_hdr_size >= 28 && chunk_header_size >= 12, "sparse header sizes are too small");
+        ensure!(blk_size > 0 && blk_size.is_power_of_two(), "sparse block size is invalid");
+        inner.seek(SeekFrom::Start(u64::from(file_hdr_size))).context("seek past the sparse header")?;
+        Ok(SparseInput {
+            inner,
+            data_start: u64::from(file_hdr_size),
+            chunk_header_size,
+            blk_size,
+            size: total_blks * blk_size,
+            pos: 0,
+            left: 0,
+            fill: [0; 4],
+            raw: false,
+        })
+    }
+
+    fn next_chunk(&mut self) -> io::Result<()> {
+        loop {
+            let mut hdr = [0u8; 12];
+            self.inner.read_exact(&mut hdr)?;
+            let kind = u16::from_le_bytes([hdr[0], hdr[1]]);
+            let blocks = u32::from_le_bytes([hdr[4], hdr[5], hdr[6], hdr[7]]) as u64;
+            let total = u32::from_le_bytes([hdr[8], hdr[9], hdr[10], hdr[11]]) as u64;
+            let skip = total.checked_sub(u64::from(self.chunk_header_size)).ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "sparse chunk is too short"))?;
+            self.left = blocks * self.blk_size;
+            match kind {
+                0xCAC1 => {
+                    self.raw = true;
+                    return Ok(());
+                }
+                0xCAC2 => {
+                    let mut fill = [0u8; 4];
+                    self.inner.read_exact(&mut fill)?;
+                    self.inner.seek(SeekFrom::Current((skip - 4) as i64))?;
+                    self.fill = fill;
+                    self.raw = false;
+                    return Ok(());
+                }
+                0xCAC3 => {
+                    self.inner.seek(SeekFrom::Current(skip as i64))?;
+                    self.fill = [0; 4];
+                    self.raw = false;
+                    return Ok(());
+                }
+                0xCAC4 => {
+                    self.inner.seek(SeekFrom::Current(skip as i64))?;
+                }
+                other => return Err(io::Error::new(io::ErrorKind::InvalidData, format!("unknown sparse chunk {other:#x}"))),
+            }
+        }
+    }
+}
+
+impl<R: Read + Seek> Read for SparseInput<R> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        if self.pos >= self.size {
+            return Ok(0);
+        }
+        if self.left == 0 {
+            self.next_chunk()?;
+        }
+        let n = buf.len().min(self.left as usize).min((self.size - self.pos) as usize);
+        if self.raw {
+            self.inner.read_exact(&mut buf[..n])?;
+        } else {
+            for (i, byte) in buf[..n].iter_mut().enumerate() {
+                *byte = self.fill[i % 4];
+            }
+        }
+        self.left -= n as u64;
+        self.pos += n as u64;
+        Ok(n)
+    }
+}
+
+impl<R: Read + Seek> Seek for SparseInput<R> {
+    fn seek(&mut self, pos: SeekFrom) -> io::Result<u64> {
+        let target = match pos {
+            SeekFrom::Start(n) => n,
+            SeekFrom::Current(n) => (self.pos as i64 + n).max(0) as u64,
+            SeekFrom::End(n) => (self.size as i64 + n).max(0) as u64,
+        }
+        .min(self.size);
+        if target < self.pos {
+            self.inner.seek(SeekFrom::Start(self.data_start))?;
+            self.pos = 0;
+            self.left = 0;
+        }
+        while self.pos < target {
+            if self.left == 0 {
+                self.next_chunk()?;
+            }
+            let step = (target - self.pos).min(self.left);
+            if self.raw {
+                self.inner.seek(SeekFrom::Current(step as i64))?;
+            }
+            self.left -= step;
+            self.pos += step;
+        }
+        Ok(target)
+    }
 }
 
 /// Write `len` bytes of `image` to all of `devices` in one pass, then read

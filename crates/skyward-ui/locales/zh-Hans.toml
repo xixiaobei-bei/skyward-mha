@@ -288,6 +288,7 @@ socket = "套接字"
 other = "{n} 项"
 
 [image]
+system = "系统镜像"
 recovery = "恢复模式镜像"
 boot = "启动镜像"
 vendor_boot = "vendor_boot 镜像"
@@ -295,6 +296,7 @@ dtbo = "dtbo 镜像"
 vbmeta = "vbmeta 镜像"
 
 [image.holds]
+filesystem = "包含文件系统镜像"
 kernel_and_recovery_ramdisk = "包含内核和恢复模式 ramdisk"
 recovery_ramdisk = "仅包含恢复模式 ramdisk"
 kernel_and_generic_ramdisk = "包含内核和通用 ramdisk"

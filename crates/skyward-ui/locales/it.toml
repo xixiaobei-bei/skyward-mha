@@ -290,6 +290,7 @@ many = "{n} elementi"
 other = "{n} elementi"
 
 [image]
+system = "System image"
 recovery = "Immagine di recovery"
 boot = "Immagine di avvio"
 vendor_boot = "Immagine vendor_boot"
@@ -297,6 +298,7 @@ dtbo = "Immagine dtbo"
 vbmeta = "Immagine vbmeta"
 
 [image.holds]
+filesystem = "Holds a filesystem image"
 kernel_and_recovery_ramdisk = "Contiene un kernel e un ramdisk di recovery"
 recovery_ramdisk = "Contiene solo un ramdisk di recovery"
 kernel_and_generic_ramdisk = "Contiene un kernel e un ramdisk generico"

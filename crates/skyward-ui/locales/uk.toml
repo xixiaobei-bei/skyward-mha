@@ -291,6 +291,7 @@ many = "{n} елементів"
 other = "{n} елемента"
 
 [image]
+system = "System image"
 recovery = "Образ recovery"
 boot = "Завантажувальний образ"
 vendor_boot = "Образ vendor_boot"
@@ -298,6 +299,7 @@ dtbo = "Образ dtbo"
 vbmeta = "Образ vbmeta"
 
 [image.holds]
+filesystem = "Holds a filesystem image"
 kernel_and_recovery_ramdisk = "Містить ядро та ramdisk режиму відновлення"
 recovery_ramdisk = "Містить лише ramdisk режиму відновлення"
 kernel_and_generic_ramdisk = "Містить ядро та загальний ramdisk"

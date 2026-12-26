@@ -288,6 +288,7 @@ socket = "ソケット"
 other = "{n} 項目"
 
 [image]
+system = "System image"
 recovery = "リカバリイメージ"
 boot = "ブートイメージ"
 vendor_boot = "vendor_boot イメージ"
@@ -295,6 +296,7 @@ dtbo = "dtbo イメージ"
 vbmeta = "vbmeta イメージ"
 
 [image.holds]
+filesystem = "Holds a filesystem image"
 kernel_and_recovery_ramdisk = "カーネルとリカバリ ramdisk を含む"
 recovery_ramdisk = "リカバリ ramdisk のみを含む"
 kernel_and_generic_ramdisk = "カーネルと汎用 ramdisk を含む"
