@@ -45,7 +45,7 @@ modules = []
 writes = []
 interface = "wlan0"
 supplicant = "/vendor/bin/hw/wpa_supplicant"
-libraries = ["/mnt/system/system/lib64", "/vendor/lib64", "/vendor/lib64/hw", "/mnt/system/system/lib"]
+libraries = ["/mnt/system/system/system_ext/apex/com.android.vndk.v28/lib64", "/mnt/system/system/system_ext/apex/com.android.vndk.current/lib64", "/mnt/system/system/lib64", "/vendor/lib64", "/vendor/lib64/hw", "/mnt/system/system/lib"]
 service = "android.hardware.wifi.supplicant.ISupplicant/default"
 probe = "http://connectivitycheck.gstatic.com/generate_204"
 
