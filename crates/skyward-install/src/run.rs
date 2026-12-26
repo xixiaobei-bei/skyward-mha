@@ -646,8 +646,9 @@ fn reflash(ctx: &Context, kept: &Kept, next: Result<Slot>) {
 
 fn remount_metadata() -> Result<()> {
     let metadata = Path::new(METADATA);
-    if !skyward_block::mount::is_mount_point(metadata)? {
-        skyward_block::mount::mount_ro(&Path::new(skyward_block::BY_NAME).join("metadata"), metadata)?;
+    let device = Path::new(skyward_block::BY_NAME).join("metadata");
+    if device.exists() && !skyward_block::mount::is_mount_point(metadata)? {
+        skyward_block::mount::mount_ro(&device, metadata)?;
     }
     Ok(())
 }
@@ -843,16 +844,21 @@ fn run_script(ctx: &mut Context, size: u64) -> Result<Done> {
             Ok(other) => bail!("a script waiting to be agreed to was told {other:?}"),
         }
     }
-    let slot = skyward_vab::current_slot()?.context("not an A/B phone")?;
+    let slot = skyward_vab::current_slot()?;
     extract_script()?;
     shell_at_sbin()?;
-    let kept = hold(ctx, slot)?;
-    installed_boot_set()?;
+    let kept = match slot {
+        Some(slot) => hold(ctx, slot)?,
+        None => None,
+    };
+    if slot.is_some() {
+        installed_boot_set()?;
+    }
     detach_once(ctx)?;
     // While an update is in flight, the slot's partitions in super are its
-    // and stay unmapped.
+    // and stay unmapped. A-only phones have no super or slots to map.
     let mapped = match skyward_vab::snapshot_state()? {
-        SnapshotState::None => skyward_vab::map_slot(slot)?,
+        SnapshotState::None => slot.map(skyward_vab::map_slot).transpose()?.unwrap_or_default(),
         state => {
             let _ = kmsg(&format!("install: the slot's partitions stay unmapped while an update is in flight ({state:?})"));
             SlotMaps::default()
