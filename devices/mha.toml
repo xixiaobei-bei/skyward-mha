@@ -58,3 +58,9 @@ brightness = 0.6
 # Decryption is intentionally deferred (per user). The vendor fstab marks
 # /data as FBE (fileencryption=aes-256-xts:aes-256-cts), so Skyward will show
 # the decrypt page, but no FBE key engine is configured yet.
+
+# The vibrator is an LED-class device at /sys/class/leds/vibrator; writing
+# activate=1 starts it and activate=0 stops it.
+[haptics]
+led = "/sys/class/leds/vibrator"
+strength = { lightest = 0.35, strongest = 1.0 }

@@ -98,7 +98,7 @@ pub fn model_lines(name: &str) -> String {
 }
 
 pub fn panel((w, h): (u32, u32)) -> String {
-    format!("{} x {}", w.max(h), w.min(h))
+    format!("{} x {}", w, h)
 }
 
 pub fn inches(d: f32) -> String {

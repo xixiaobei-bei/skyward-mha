@@ -29,7 +29,7 @@ const TICKS_REST: Duration = Duration::from_millis(40);
 /// playing after its samples have run out, even when told to stop, until
 /// the click is taken away. So each click is loaded as it is played, at the
 /// strength the slider gives, and taken away once it has played out.
-pub struct Haptics {
+pub struct FfHaptics {
     dev: File,
     click: Click,
     ticks: Click,
@@ -50,13 +50,13 @@ enum Click {
     Samples { data: Vec<i8>, rate: u32 },
 }
 
-impl Haptics {
+impl FfHaptics {
     /// The force-feedback device and the configured click. Loading a click
     /// fills the driver's queue with what it plays, so the click is loaded
     /// only as it is played.
-    pub fn open(cfg: &skyward_config::Haptics) -> Result<Haptics> {
+    pub fn open(cfg: &skyward_config::Haptics) -> Result<FfHaptics> {
         let (path, dev) = motor()?;
-        let hz = resonance(&cfg.resonance)?;
+        let hz = resonance(cfg.resonance.as_deref().context("no resonance file for force-feedback motor")?)?;
         let click = match cfg.click {
             Some(id) => {
                 eprintln!("haptics {}: clicks with waveform {id}, ticks made for a motor swinging at {hz} Hz", path.display());
@@ -68,7 +68,7 @@ impl Haptics {
             }
         };
         let ticks = Click::Samples { data: ticks(hz), rate: TICKS_RATE };
-        Ok(Haptics { dev, click, ticks, strength: cfg.strength, playing: Arc::new(Mutex::new(None)), clicks: 0 })
+        Ok(FfHaptics { dev, click, ticks, strength: cfg.strength, playing: Arc::new(Mutex::new(None)), clicks: 0 })
     }
 
     /// One short click at the strength the slider's `position` gives, after
@@ -254,4 +254,78 @@ fn erase(dev: &File, id: i16) -> io::Result<()> {
         return Err(io::Error::last_os_error());
     }
     Ok(())
+}
+
+/// The vibration motor as an LED-class device driven by activate/duration.
+/// Writing activate=1 starts it; this driver does not stop on its own, so
+/// each pulse is followed by activate=0 once it has played out.
+pub struct LedHaptics {
+    dir: PathBuf,
+    strength: Strength,
+}
+
+impl LedHaptics {
+    pub fn open(dir: &str, strength: Strength) -> Result<LedHaptics> {
+        let dir = PathBuf::from(dir);
+        for node in ["activate", "brightness", "duration"] {
+            ensure!(dir.join(node).is_file(), "{} is missing", dir.join(node).display());
+        }
+        Ok(LedHaptics { dir, strength })
+    }
+
+    fn write(&self, node: &str, value: u32) -> Result<()> {
+        fs::write(self.dir.join(node), format!("{value}\n")).with_context(|| format!("write {}", self.dir.join(node).display()))
+    }
+
+    fn pulse(&self, brightness: u32, ms: u64) -> Result<()> {
+        self.write("brightness", brightness)?;
+        self.write("duration", ms as u32)?;
+        self.write("activate", 1)?;
+        std::thread::sleep(Duration::from_millis(ms));
+        self.write("activate", 0)
+    }
+
+    pub fn click(&mut self, position: f32) -> Result<Duration> {
+        let level = ((share(&self.strength, position) * 255.0).round() as u32).clamp(1, 255);
+        self.pulse(level, 18)?;
+        Ok(Duration::from_millis(18))
+    }
+
+    pub fn ticks(&mut self) -> Result<Duration> {
+        self.pulse(150, 14)?;
+        std::thread::sleep(Duration::from_millis(25));
+        self.pulse(110, 14)?;
+        Ok(Duration::from_millis(53))
+    }
+}
+
+/// The vibration motor, either through force-feedback events or through an
+/// LED-class vibrator node.
+pub enum Haptics {
+    Ff(FfHaptics),
+    Led(LedHaptics),
+}
+
+impl Haptics {
+    pub fn open(cfg: &skyward_config::Haptics) -> Result<Haptics> {
+        if let Some(dir) = &cfg.led {
+            eprintln!("haptics {}: clicks and ticks made with activate/duration", dir);
+            return Ok(Haptics::Led(LedHaptics::open(dir, cfg.strength)?));
+        }
+        Ok(Haptics::Ff(FfHaptics::open(cfg)?))
+    }
+
+    pub fn click(&mut self, position: f32) -> Result<Duration> {
+        match self {
+            Haptics::Ff(h) => h.click(position),
+            Haptics::Led(h) => h.click(position),
+        }
+    }
+
+    pub fn ticks(&mut self) -> Result<Duration> {
+        match self {
+            Haptics::Ff(h) => h.ticks(),
+            Haptics::Led(h) => h.ticks(),
+        }
+    }
 }
