@@ -229,7 +229,7 @@ pub enum ImageInput {
 
 impl ImageInput {
     pub fn open(path: &Path) -> Result<(ImageInput, u64)> {
-        let inner = BufReader::new(std::fs::File::open(path).with_context(|| format!("open {}", path.display()))?);
+        let inner = BufReader::with_capacity(256 * 1024, std::fs::File::open(path).with_context(|| format!("open {}", path.display()))?);
         if is_sparse(inner.get_ref())? {
             let sparse = SparseInput::new(inner)?;
             let size = sparse.size;
@@ -352,8 +352,16 @@ impl<R: Read + Seek> Read for SparseInput<R> {
         if self.raw {
             self.inner.read_exact(&mut buf[..n])?;
         } else {
-            for (i, byte) in buf[..n].iter_mut().enumerate() {
-                *byte = self.fill[i % 4];
+            let mut pattern = [0u8; 4096];
+            for word in pattern.chunks_exact_mut(4) {
+                word.copy_from_slice(&self.fill);
+            }
+            let dst = &mut buf[..n];
+            let mut at = 0;
+            while at < n {
+                let take = (n - at).min(pattern.len());
+                dst[at..at + take].copy_from_slice(&pattern[..take]);
+                at += take;
             }
         }
         self.left -= n as u64;
