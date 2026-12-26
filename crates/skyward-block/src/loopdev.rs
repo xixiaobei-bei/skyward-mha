@@ -84,7 +84,7 @@ mod android {
             let mut info = config.info;
             if unsafe { libc::ioctl(device.as_raw_fd(), SET_STATUS64 as libc::Ioctl, &mut info) } < 0 {
                 let e = std::io::Error::last_os_error();
-                unsafe { libc::ioctl(device.as_raw_fd(), CLEAR_FD, 0) };
+                unsafe { libc::ioctl(device.as_raw_fd(), CLEAR_FD as libc::Ioctl, 0) };
                 return Err(e).with_context(|| format!("set the range of {} on {}", path.display(), file.display()));
             }
         }
