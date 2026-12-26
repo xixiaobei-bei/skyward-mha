@@ -755,8 +755,10 @@ const BUILD_VERSION: [&str; 3] = ["ro.build.version.release", "ro.build.version.
 fn adopt_installed_version(props: &std::collections::HashMap<String, String>) -> Result<()> {
     for name in BUILD_VERSION {
         let value = props.get(name).with_context(|| format!("the installed system says no {name}"))?;
-        if skyward_sys::prop(name).as_ref() != Some(value) {
-            skyward_sys::set_prop(name, value)?;
+        if skyward_sys::prop(name).as_ref() != Some(value)
+            && let Err(e) = skyward_sys::set_prop(name, value)
+        {
+            skyward_sys::kmsg(&format!("could not adopt {name}={value}: {e:#}"))?;
         }
         skyward_sys::kmsg(&format!("{name} is the installed system's {value}"))?;
     }
