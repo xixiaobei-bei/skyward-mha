@@ -769,9 +769,9 @@ pub fn image_kind(l: Lang, kind: ImageKind) -> (&'static str, &'static str) {
 pub fn partition_role(l: Lang, name: &str) -> &'static str {
     use texts::image::role;
     l.pick(match name {
-        "boot" => role::BOOT,
+        "boot" | "kernel" => role::BOOT,
+        "recovery" | "recovery_ramdisk" => role::RECOVERY,
         "init_boot" => role::INIT_BOOT,
-        "recovery" => role::RECOVERY,
         "vendor_boot" => role::VENDOR_BOOT,
         "dtbo" => role::DTBO,
         "vbmeta" => role::VBMETA,

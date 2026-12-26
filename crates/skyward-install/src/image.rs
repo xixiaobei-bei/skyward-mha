@@ -68,7 +68,8 @@ impl ImageKind {
     pub fn partitions(self) -> &'static [&'static str] {
         match self {
             ImageKind::Boot { kernel: true, ramdisk: Ramdisk::Recovery } => &["recovery", "boot"],
-            ImageKind::Boot { kernel: false, ramdisk: Ramdisk::Recovery } => &["recovery"],
+            ImageKind::Boot { kernel: false, ramdisk: Ramdisk::Recovery } => &["recovery", "recovery_ramdisk"],
+            ImageKind::Boot { kernel: true, ramdisk: Ramdisk::None } => &["boot", "kernel"],
             ImageKind::Boot { kernel: true, .. } => &["boot"],
             ImageKind::Boot { kernel: false, .. } => &["init_boot"],
             ImageKind::VendorBoot => &["vendor_boot"],
