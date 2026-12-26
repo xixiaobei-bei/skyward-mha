@@ -395,7 +395,7 @@ fn run(s: &Service, who: &Credentials, given: &Given) -> Result<String> {
 /// as `who`. Where init sets it folders of libraries of its own, they are
 /// searched after those it is given here.
 fn command(s: &Service, who: &Credentials, given: &Given, handed: &[(String, OwnedFd)]) -> Command {
-    let from_system = s.path.starts_with("/mnt/system/") || s.path.starts_with("/vendor/") || s.path.starts_with("/mnt/vendor/");
+    let from_system = s.path.starts_with("/mnt/system/");
     let mut cmd = if from_system && Path::new(BOOTSTRAP_LOADER).is_file() {
         let mut c = Command::new(BOOTSTRAP_LOADER);
         c.arg(&s.path);
