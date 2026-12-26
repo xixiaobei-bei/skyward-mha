@@ -252,6 +252,31 @@ def edit_ramdisk(ramdisk, args):
     if find(entries, TASK_PROFILES) is None:
         add_file(entries, TASK_PROFILES, 0o644, args.task_profiles)
     add_file(entries, MTP_RC, 0o644, args.mtp_rc)
+    # Huawei recovery usb.rc never removes configfs function symlinks when
+    # switching sys.usb.config, and has no sideload configuration. Skyward
+    # takes over the adb functionfs itself and asks init for "sideload".
+    rc = find(entries, "init.recovery.usb.rc")
+    if rc is not None:
+        text = rc.data.decode("utf-8")
+        none = "on property:sys.usb.config=none && property:sys.usb.configfs=1\n"
+        if none in text and "sys.usb.config=sideload" not in text:
+            udc = "    write /config/usb_gadget/g1/UDC \"none\"\n"
+            i = text.index(none)
+            j = text.index(udc, i) + len(udc)
+            clean = "".join("    rm /config/usb_gadget/g1/configs/b.1/f%d\n" % n for n in range(1, 7))
+            text = text[:j] + clean + text[j:]
+            text += (
+                "on property:sys.usb.config=sideload && property:sys.usb.configfs=1\n"
+                "    write /config/usb_gadget/g1/UDC \"none\"\n"
+                "    write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration \"sideload\"\n"
+                "    write /config/usb_gadget/g1/idVendor 0x12d1\n"
+                "    write /config/usb_gadget/g1/idProduct 0x103A\n"
+                "    symlink /config/usb_gadget/g1/functions/ffs.adb /config/usb_gadget/g1/configs/b.1/f1\n"
+                "    write /sys/devices/virtual/android_usb/android0/port_mode 2\n"
+                "    write /config/usb_gadget/g1/UDC ${sys.usb.controller}\n"
+                "    setprop sys.usb.state ${sys.usb.config}\n"
+            )
+            rc.data = text.encode("utf-8")
 
     prop = find(entries, PROP_DEFAULT)
     if prop is not None:
