@@ -277,25 +277,25 @@ impl LedHaptics {
         fs::write(self.dir.join(node), format!("{value}\n")).with_context(|| format!("write {}", self.dir.join(node).display()))
     }
 
-    fn pulse(&self, brightness: u32, ms: u64) -> Result<()> {
-        self.write("brightness", brightness)?;
+    fn pulse(&self, ms: u64) -> Result<()> {
         self.write("duration", ms as u32)?;
         self.write("activate", 1)?;
-        std::thread::sleep(Duration::from_millis(ms));
+        // The drv2605 kworker re-enables the motor shortly after a pulse;
+        // wait for that before clearing brightness and activate together.
+        std::thread::sleep(Duration::from_millis(60));
+        self.write("brightness", 0)?;
         self.write("activate", 0)
     }
 
-    pub fn click(&mut self, position: f32) -> Result<Duration> {
-        let level = ((share(&self.strength, position) * 255.0).round() as u32).clamp(1, 255);
-        self.pulse(level, 18)?;
-        Ok(Duration::from_millis(18))
+    pub fn click(&mut self, _position: f32) -> Result<Duration> {
+        self.pulse(18)?;
+        Ok(Duration::from_millis(60))
     }
 
     pub fn ticks(&mut self) -> Result<Duration> {
-        self.pulse(150, 14)?;
-        std::thread::sleep(Duration::from_millis(25));
-        self.pulse(110, 14)?;
-        Ok(Duration::from_millis(53))
+        self.pulse(14)?;
+        self.pulse(14)?;
+        Ok(Duration::from_millis(120))
     }
 }
 
