@@ -146,19 +146,23 @@ fn present<T>(r: std::io::Result<T>) -> std::io::Result<Option<T>> {
     }
 }
 
-/// Show `drive` read only at `at`: the first of its partitions, or its
-/// disk, that holds a filesystem the kernel reads. Gives the partition and
-/// the filesystem shown.
-pub fn mount(drive: &Drive, at: &Path) -> Result<(String, &'static str)> {
+/// Show `drive` at `at`: the first of its partitions, or its disk, that
+/// holds a filesystem the kernel reads. `writable` asks for read and write,
+/// falling back to read only when the filesystem cannot be mounted writable.
+/// Gives the partition and the filesystem shown.
+pub fn mount(drive: &Drive, at: &Path, writable: bool) -> Result<(String, &'static str)> {
     fs::create_dir_all(at).with_context(|| format!("create {}", at.display()))?;
+    let modes: &[&str] = if writable { &["rw", "ro"] } else { &["ro"] };
     let mut tried = Vec::new();
     for name in drive.candidates() {
         let device = Path::new(DEV_BLOCK).join(name);
         for (filesystem, own) in FILESYSTEMS {
-            let options: Vec<String> = ["ro", "nosuid", "nodev", "noexec", own].map(str::to_string).into();
-            match mount::mount(&device, at, filesystem, &options) {
-                Ok(()) => return Ok((name.to_string(), filesystem)),
-                Err(e) => tried.push(format!("{name} as {filesystem}: {}", e.root_cause())),
+            for mode in modes {
+                let options: Vec<String> = [*mode, "nosuid", "nodev", "noexec", own].map(str::to_string).into();
+                match mount::mount(&device, at, filesystem, &options) {
+                    Ok(()) => return Ok((name.to_string(), filesystem)),
+                    Err(e) => tried.push(format!("{name} as {filesystem} ({mode}): {}", e.root_cause())),
+                }
             }
         }
     }

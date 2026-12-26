@@ -577,6 +577,7 @@ fn look_for_drive(
     find: fn() -> Result<Vec<Drive>>,
     at: &Path,
     label: &str,
+    writable: bool,
 ) -> Result<Option<Option<UsbDrive>>> {
     let found = find()?.into_iter().find(Drive::ready);
     if let Some(p) = plugged {
@@ -599,7 +600,7 @@ fn look_for_drive(
         *seen = Some(drive.disk.clone());
         return Ok(None);
     }
-    let shown = match usb::mount(&drive, at) {
+    let shown = match usb::mount(&drive, at, writable) {
         Ok((part, filesystem)) => {
             skyward_sys::kmsg(&format!("{label} {part} shown at {} as {filesystem}", at.display()))?;
             Ok(())
@@ -1700,12 +1701,12 @@ impl<'a> Pages<'a> {
         }
         let mut drive_told = None;
         if self.drive_at.elapsed().as_secs() >= 1 {
-            drive_told = look_for_drive(&mut self.plugged, &mut self.seen, usb::drives, Path::new(USB_DRIVE), "USB drive")?;
+            drive_told = look_for_drive(&mut self.plugged, &mut self.seen, usb::drives, Path::new(USB_DRIVE), "USB drive", false)?;
             self.drive_at = Instant::now();
         }
         let mut sd_told = None;
         if self.sd_at.elapsed().as_secs() >= 1 {
-            sd_told = look_for_drive(&mut self.sd_inserted, &mut self.sd_seen, usb::sd_cards, Path::new(SD_CARD), "SD card")?;
+            sd_told = look_for_drive(&mut self.sd_inserted, &mut self.sd_seen, usb::sd_cards, Path::new(SD_CARD), "SD card", true)?;
             self.sd_at = Instant::now();
         }
         self.installer_told(now)?;
