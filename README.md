@@ -86,9 +86,9 @@ Skyward 是使用 Rust 编写的 recovery，从零开始编写。
 
 ## 这个适配
 
-| 机型 | 型号代码 | 基线分支 |
-| --- | --- | --- |
-| 华为 Mate 9（MHA-TL00 / MHA-AL00） | MHA | `OPa9-a9x` |
+| 机型 | 型号代码 |
+| --- | --- |
+| 华为 Mate 9（MHA-TL00 / MHA-AL00） | MHA |
 
 手机是海思麒麟 960（hi3660），分区布局是 Android 9 时代的样子：A-only，没有 super、
 metadata 和 vendor_boot。内核在独立的 kernel 分区，recovery_ramdisk 是一个传统 boot
@@ -100,7 +100,7 @@ recovery 中无法解开，所以这个适配不解密 data。它仍然可以格
 fstab 中的强制加密标志，但不会改动 dm-verity。适配改了什么、为什么改，写在
 [PORTING.md](PORTING.md) 里。
 
-Skyward 由 kirklin 和它的贡献者编写。源码树基于 Xinran（Winkmoon）的 `OPa9-a9x` fork。
+Skyward 由 kirklin 和它的贡献者编写。源码树来自 Xinran（Winkmoon）的 skyward fork，Mate 9 的设备配置与打包脚本见 [PORTING.md](PORTING.md)。
 
 ## 安装 Skyward
 
@@ -208,5 +208,5 @@ cargo run --release -p skyward-preview -- target/preview --lang en
 
 [GPL-3.0-or-later](LICENSE)
 
-Skyward 由 kirklin 和它的贡献者编写：<https://github.com/kirklin/skyward>。源码树基于
-Xinran（Winkmoon）的 `OPa9-a9x` fork：<https://github.com/Winkmoon/skyward>。
+Skyward 由 kirklin 和它的贡献者编写：<https://github.com/kirklin/skyward>。源码树来自
+Xinran（Winkmoon）的 skyward fork：<https://github.com/Winkmoon/skyward>。

@@ -1,8 +1,8 @@
 # Skyward on the Huawei Mate 9 (MHA)
 
 This fork ports [Skyward](README.md) to the Huawei Mate 9 (MHA, Kirin 960 /
-hi3660). Skyward itself is by kirklin and its contributors; the upstream A9x
-fork this builds on is by Winkmoon.
+hi3660). Skyward itself is by kirklin and its contributors; the upstream fork
+this builds on is by Winkmoon.
 
 ## The phone
 
@@ -29,7 +29,7 @@ image. No Huawei recovery image is shipped in this repository.
 These are the device-specific adaptations that make stock Skyward run on this
 phone. They are already applied in the source tree.
 
-- **Panel**: the A9x port's panel check expects a kernel blob inside
+- **Panel**: the upstream panel check expects a kernel blob inside
   `recovery_ramdisk`, which this phone does not have. Skyward never flashes
   the kernel, so the check is a no-op here.
 - **Backlight**: the panel's backlight node is found by scanning

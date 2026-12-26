@@ -3,7 +3,6 @@
 # kernel and ramdisk in separate partitions (recovery_ramdisk is a bootimg
 # with kernel_size=0). This config is read by the recovery service out of
 # the ramdisk at skyward/device.toml.
-# Base: Winkmoon/skyward OPa9-a9x (v0.3.1).
 [device]
 codename = "MHA"
 brand = "HUAWEI"

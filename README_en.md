@@ -93,9 +93,9 @@ read and set properties.
 
 ## This port
 
-| Device | Model code | Base branch |
-| --- | --- | --- |
-| Huawei Mate 9 (MHA-TL00 / MHA-AL00) | MHA | `OPa9-a9x` |
+| Device | Model code |
+| --- | --- |
+| Huawei Mate 9 (MHA-TL00 / MHA-AL00) | MHA |
 
 The phone is a HiSilicon Kirin 960 (hi3660) machine with the Android 9 era
 partition layout: A-only, no `super`, no `metadata`, no `vendor_boot`. The kernel
@@ -110,8 +110,8 @@ so this port does not decrypt data. It can still format data and clear the
 forced-encryption flags from the fstab; dm-verity is left untouched. What the
 port changes and why is written down in [PORTING.md](PORTING.md).
 
-Skyward is by kirklin and its contributors. The source tree is based on the
-`OPa9-a9x` fork by Xinran (Winkmoon).
+Skyward is by kirklin and its contributors. The source tree comes from the skyward fork by Xinran (Winkmoon); the Mate 9
+device configuration and packer are described in [PORTING.md](PORTING.md).
 
 ## Installing Skyward
 
@@ -283,5 +283,5 @@ for two texts that run into each other.
 [GPL-3.0-or-later](LICENSE)
 
 Skyward is by kirklin and its contributors: <https://github.com/kirklin/skyward>.
-The source tree is based on the `OPa9-a9x` fork by Xinran (Winkmoon):
+The source tree comes from the skyward fork by Xinran (Winkmoon):
 <https://github.com/Winkmoon/skyward>.
