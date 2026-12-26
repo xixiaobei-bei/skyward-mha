@@ -488,25 +488,6 @@ mod tests {
     }
 
     #[test]
-    fn the_strength_slider_taps_the_motor_at_each_step_of_the_keys() {
-        let (f, i) = (fonts(), info());
-        let mut app = App::new(Screen::Settings, W, H, PPD);
-        app.frame(&f, &i);
-        light_on(&mut app, &f, &i, Stop::Hit(Action::Slider(Slider::Vibration)));
-        press(&mut app, Key::Power, 0);
-        assert_eq!(app.toast.as_ref().map(|t| t.0.as_str()), Some("按音量键调节振动强度，按电源键完成"));
-        assert_eq!(press(&mut app, Key::VolumeDown, 0), vec![Effect::Haptic], "each step taps at the strength reached");
-        assert_eq!(app.state.vibration, 0.0, "it starts a step from its left end, the lightest");
-        for _ in 0..20 {
-            press(&mut app, Key::VolumeUp, 0);
-        }
-        assert_eq!(app.state.vibration, 1.0, "up to its right end, the strongest");
-        press(&mut app, Key::Power, 0);
-        assert!(press(&mut app, Key::VolumeDown, 0).is_empty(), "let go, the keys move the light");
-        assert_eq!(app.state.vibration, 1.0);
-    }
-
-    #[test]
     fn the_keys_join_a_patterns_dots_and_end_it_on_the_last_one_joined() {
         let (f, i) = (fonts(), info());
         let mut app = App::new(Screen::Decrypt, W, H, PPD);
