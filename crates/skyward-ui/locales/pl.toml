@@ -690,7 +690,7 @@ checking = "Sprawdzanie"
 to_see_files = "Odszyfruj, aby zobaczyć pliki telefonu"
 
 [install]
-what_a_only = "Installs flashable zips and partition images. Only folders and .zip, .img files are listed."
+what_a_only = "Installs flashable zips and system images, and flashes kernel, recovery_ramdisk, system and vbmeta partition images. Only folders and .zip, .img files are listed."
 current_system = "Bieżący system"
 security_patch = "Poprawka zabezpieczeń"
 slot_detail = "{slot}, a aktualizacja systemu instaluje się w slocie {other}"
@@ -925,6 +925,7 @@ license = "licencje licencja"
 fonts = "czcionki czcionka interfejsu"
 
 [backup]
+boot_holds_a_only = "kernel and recovery_ramdisk"
 contents = "Zawartość"
 boot_holds = "boot, init_boot, vendor_boot, dtbo, vbmeta i recovery"
 system_holds = "Partycje zainstalowanego systemu"

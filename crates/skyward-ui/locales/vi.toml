@@ -680,7 +680,7 @@ checking = "Đang kiểm tra"
 to_see_files = "Giải mã để xem tệp của điện thoại"
 
 [install]
-what_a_only = "Installs flashable zips and partition images. Only folders and .zip, .img files are listed."
+what_a_only = "Installs flashable zips and system images, and flashes kernel, recovery_ramdisk, system and vbmeta partition images. Only folders and .zip, .img files are listed."
 current_system = "Hệ thống hiện tại"
 security_patch = "Bản vá bảo mật"
 slot_detail = "{slot}, bản cập nhật hệ thống sẽ cài vào khe {other}"
@@ -913,6 +913,7 @@ license = "giayphep giay phep nguonmo"
 fonts = "phongchu phong chu"
 
 [backup]
+boot_holds_a_only = "kernel and recovery_ramdisk"
 contents = "Nội dung"
 boot_holds = "boot, init_boot, vendor_boot, dtbo, vbmeta và recovery"
 system_holds = "Các phân vùng của hệ thống đã cài đặt"

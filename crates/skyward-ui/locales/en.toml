@@ -768,7 +768,7 @@ to_see_files = "Decrypt to see the phone's files"
 # The install page: the system on the phone now, and where a package can
 # come from.
 [install]
-what_a_only = "Installs flashable zips and partition images. Only folders and .zip, .img files are listed."
+what_a_only = "Installs flashable zips and system images, and flashes kernel, recovery_ramdisk, system and vbmeta partition images. Only folders and .zip, .img files are listed."
 current_system = "Current system"
 security_patch = "Security patch"
 slot_detail = "{slot}, and a system update installs to slot {other}"
@@ -1029,6 +1029,7 @@ fonts = "font notosanssc kirkmono"
 
 # The backup page: what to take, where it goes, and how.
 [backup]
+boot_holds_a_only = "kernel and recovery_ramdisk"
 contents = "Contents"
 boot_holds = "boot, init_boot, vendor_boot, dtbo, vbmeta and recovery"
 system_holds = "The installed system's partitions"

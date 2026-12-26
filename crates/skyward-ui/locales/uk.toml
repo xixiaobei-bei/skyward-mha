@@ -690,7 +690,7 @@ checking = "Перевірка"
 to_see_files = "Розшифруйте, щоб побачити файли телефона"
 
 [install]
-what_a_only = "Installs flashable zips and partition images. Only folders and .zip, .img files are listed."
+what_a_only = "Installs flashable zips and system images, and flashes kernel, recovery_ramdisk, system and vbmeta partition images. Only folders and .zip, .img files are listed."
 current_system = "Поточна система"
 security_patch = "Патч безпеки"
 slot_detail = "{slot}, оновлення системи встановлюється в слот {other}"
@@ -925,6 +925,7 @@ license = "litsenziia litsenzii"
 fonts = "shryft shryfty"
 
 [backup]
+boot_holds_a_only = "kernel and recovery_ramdisk"
 contents = "Вміст"
 boot_holds = "boot, init_boot, vendor_boot, dtbo, vbmeta і recovery"
 system_holds = "Розділи встановленої системи"

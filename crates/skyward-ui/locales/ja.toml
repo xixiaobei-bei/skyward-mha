@@ -675,7 +675,7 @@ checking = "確認中"
 to_see_files = "復号するとデバイス内のファイルを表示できます"
 
 [install]
-what_a_only = "Installs flashable zips and partition images. Only folders and .zip, .img files are listed."
+what_a_only = "Installs flashable zips and system images, and flashes kernel, recovery_ramdisk, system and vbmeta partition images. Only folders and .zip, .img files are listed."
 current_system = "現在のシステム"
 security_patch = "セキュリティパッチ"
 slot_detail = "{slot}、システムアップデートはスロット {other} にインストール"
@@ -907,6 +907,7 @@ license = "raisensu opunsosu"
 fonts = "fonto shotai toufuku"
 
 [backup]
+boot_holds_a_only = "kernel and recovery_ramdisk"
 contents = "バックアップ内容"
 boot_holds = "boot、init_boot、vendor_boot、dtbo、vbmeta、recovery"
 system_holds = "インストール済みシステムのパーティション"

@@ -675,7 +675,7 @@ checking = "Memeriksa"
 to_see_files = "Dekripsi untuk melihat file ponsel"
 
 [install]
-what_a_only = "Installs flashable zips and partition images. Only folders and .zip, .img files are listed."
+what_a_only = "Installs flashable zips and system images, and flashes kernel, recovery_ramdisk, system and vbmeta partition images. Only folders and .zip, .img files are listed."
 current_system = "Sistem saat ini"
 security_patch = "Patch keamanan"
 slot_detail = "{slot}, dan update sistem diinstal ke slot {other}"
@@ -907,6 +907,7 @@ license = "lisensi sumber terbuka"
 fonts = "huruf antarmuka tampilan"
 
 [backup]
+boot_holds_a_only = "kernel and recovery_ramdisk"
 contents = "Isi"
 boot_holds = "boot, init_boot, vendor_boot, dtbo, vbmeta, dan recovery"
 system_holds = "Partisi sistem yang terpasang"

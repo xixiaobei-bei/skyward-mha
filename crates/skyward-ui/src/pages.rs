@@ -1520,7 +1520,11 @@ pub fn backup(cx: &Ctx) -> Frame {
         true => texts::backup::DATA_HOLDS,
         false => texts::backup::DATA_HOLDS_LOCKED,
     });
-    let boot = l.pick(texts::backup::BOOT_HOLDS);
+    let boot = l.pick(if i.slot.is_none() {
+        texts::backup::BOOT_HOLDS_A_ONLY
+    } else {
+        texts::backup::BOOT_HOLDS
+    });
     let modem = l.pick(texts::backup::MODEM_HOLDS);
     let subs = [boot, system, data, modem];
     let rows: Vec<Row> = BACKUP_PARTS

@@ -675,7 +675,7 @@ checking = "正在验证"
 to_see_files = "解密后可查看本机文件"
 
 [install]
-what_a_only = "支持安装带安装脚本的刷机包与系统镜像，以及刷入分区镜像。选择文件时仅列出文件夹以及 .zip、.img 文件。"
+what_a_only = "支持安装带安装脚本的刷机包与系统镜像，以及刷入 kernel、recovery_ramdisk、system、vbmeta 分区镜像。选择文件时仅列出文件夹以及 .zip、.img 文件。"
 current_system = "当前系统"
 security_patch = "安全补丁"
 slot_detail = "{slot}，系统更新将安装到槽位 {other}"
@@ -907,6 +907,7 @@ license = "kaiyuanxuke kyxk"
 fonts = "jiemianziti jmzt ziti dengkuan notosanssc"
 
 [backup]
+boot_holds_a_only = "kernel 和 recovery_ramdisk"
 contents = "备份内容"
 boot_holds = "boot、init_boot、vendor_boot、dtbo、vbmeta 和 recovery"
 system_holds = "已安装系统的分区"

@@ -680,7 +680,7 @@ checking = "Doğrulanıyor"
 to_see_files = "Telefonun dosyalarını görmek için şifreyi çözün"
 
 [install]
-what_a_only = "Installs flashable zips and partition images. Only folders and .zip, .img files are listed."
+what_a_only = "Installs flashable zips and system images, and flashes kernel, recovery_ramdisk, system and vbmeta partition images. Only folders and .zip, .img files are listed."
 current_system = "Geçerli sistem"
 security_patch = "Güvenlik yaması"
 slot_detail = "{slot}, sistem güncellemesi {other} slotuna yüklenir"
@@ -913,6 +913,7 @@ license = "lisans acik kaynak"
 fonts = "yazi tipi arayuz"
 
 [backup]
+boot_holds_a_only = "kernel and recovery_ramdisk"
 contents = "İçerik"
 boot_holds = "boot, init_boot, vendor_boot, dtbo, vbmeta ve recovery"
 system_holds = "Yüklü sistemin bölümleri"

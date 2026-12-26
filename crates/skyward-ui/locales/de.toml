@@ -680,7 +680,7 @@ checking = "Wird geprüft"
 to_see_files = "Entschlüsseln, um die Dateien zu sehen"
 
 [install]
-what_a_only = "Installs flashable zips and partition images. Only folders and .zip, .img files are listed."
+what_a_only = "Installs flashable zips and system images, and flashes kernel, recovery_ramdisk, system and vbmeta partition images. Only folders and .zip, .img files are listed."
 current_system = "Aktuelles System"
 security_patch = "Sicherheitspatch"
 slot_detail = "{slot}, ein Systemupdate wird in Slot {other} installiert"
@@ -913,6 +913,7 @@ license = "lizenz lizenzen quelloffen"
 fonts = "schrift schriftart schriftarten"
 
 [backup]
+boot_holds_a_only = "kernel and recovery_ramdisk"
 contents = "Inhalt"
 boot_holds = "boot, init_boot, vendor_boot, dtbo, vbmeta und recovery"
 system_holds = "Die Partitionen des installierten Systems"

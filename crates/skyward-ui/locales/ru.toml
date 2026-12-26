@@ -690,7 +690,7 @@ checking = "Проверка"
 to_see_files = "Расшифруйте, чтобы увидеть файлы"
 
 [install]
-what_a_only = "Installs flashable zips and partition images. Only folders and .zip, .img files are listed."
+what_a_only = "Installs flashable zips and system images, and flashes kernel, recovery_ramdisk, system and vbmeta partition images. Only folders and .zip, .img files are listed."
 current_system = "Текущая система"
 security_patch = "Патч безопасности"
 slot_detail = "{slot}, обновление системы устанавливается в слот {other}"
@@ -925,6 +925,7 @@ license = "litsenziya licenziya"
 fonts = "shrift shrifty"
 
 [backup]
+boot_holds_a_only = "kernel and recovery_ramdisk"
 contents = "Содержимое"
 boot_holds = "boot, init_boot, vendor_boot, dtbo, vbmeta и recovery"
 system_holds = "Разделы установленной системы"
