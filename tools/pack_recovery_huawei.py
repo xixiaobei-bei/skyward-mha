@@ -265,6 +265,11 @@ def edit_ramdisk(ramdisk, args):
             j = text.index(udc, i) + len(udc)
             clean = "".join("    rm /config/usb_gadget/g1/configs/b.1/f%d\n" % n for n in range(1, 7))
             text = text[:j] + clean + text[j:]
+            adb = "on property:sys.usb.config=adb && property:sys.usb.configfs=1\n"
+            if adb in text:
+                i = text.index(adb)
+                j = text.index(udc, i) + len(udc)
+                text = text[:j] + clean + text[j:]
             text += (
                 "on property:sys.usb.config=sideload && property:sys.usb.configfs=1\n"
                 "    write /config/usb_gadget/g1/UDC \"none\"\n"

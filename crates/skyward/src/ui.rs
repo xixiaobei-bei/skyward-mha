@@ -1631,6 +1631,7 @@ impl<'a> Pages<'a> {
         if self.transfer.is_some()
             && !self.fastboot
             && !self.sideloading
+            && skyward_sys::prop("sys.usb.state").as_deref() != Some(skyward_sys::usb::resting())
             && let Err(e) = skyward_sys::usb::switch(skyward_sys::usb::resting(), USB_TIMEOUT)
         {
             skyward_sys::kmsg(&format!("the port did not take file transfer: {e:#}"))?;
