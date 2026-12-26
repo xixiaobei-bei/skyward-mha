@@ -789,10 +789,11 @@ fn recovery() -> Result<()> {
         // the port with it; going through "none" takes that function off.
         let mtp = settings::read().map(|kept| kept.settings().is_some_and(|s| s.file_transfer)).unwrap_or(true);
         let resting = if mtp { "mtp,adb" } else { "adb" };
+        let timeout = std::time::Duration::from_secs(15);
         if skyward_sys::prop("sys.usb.state").as_deref() != Some(resting) {
-            skyward_sys::usb::set("none", std::time::Duration::from_secs(5))?;
+            skyward_sys::usb::set("none", timeout)?;
         }
-        skyward_sys::usb::set(resting, std::time::Duration::from_secs(5))?;
+        skyward_sys::usb::set(resting, timeout)?;
         let misc = bcb::misc();
         let message = bcb::read(&misc)?;
         let request = message.request();

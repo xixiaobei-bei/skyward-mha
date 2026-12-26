@@ -1626,17 +1626,6 @@ impl<'a> Pages<'a> {
         if let (Some(worker), false, false) = (self.systems_worker.as_mut(), self.switch_asked, self.fastboot) {
             worker.send(systems::Task::Resume);
         }
-        // The port came up with adb alone; at rest it offers file transfer
-        // beside it.
-        if self.transfer.is_some()
-            && !self.fastboot
-            && !self.sideloading
-            && skyward_sys::prop("sys.usb.state").as_deref() != Some(skyward_sys::usb::resting())
-            && let Err(e) = skyward_sys::usb::switch(skyward_sys::usb::resting(), USB_TIMEOUT)
-        {
-            skyward_sys::kmsg(&format!("the port did not take file transfer: {e:#}"))?;
-            self.app.report(&format!("{e:#}"), monotonic_ms());
-        }
         if let Some(slot) = self.info.slot {
             let standing = skyward_vab::standing(slot)?;
             if matches!(standing, Standing::Merging(_)) && skyward_vab::snapshots_mapped(slot)? {
