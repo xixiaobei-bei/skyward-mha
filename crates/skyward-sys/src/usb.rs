@@ -33,7 +33,10 @@ pub fn set(config: &str, timeout: Duration) -> Result<()> {
     if config == "none" {
         let start = Instant::now();
         while !matches!(prop("init.svc.adbd").as_deref(), None | Some("stopped")) {
-            ensure!(start.elapsed() < timeout, "adbd still runs {} ms after the port went to none", timeout.as_millis());
+            if start.elapsed() >= timeout {
+                crate::kmsg(&format!("adbd still runs {} ms after the port went to none", timeout.as_millis()))?;
+                break;
+            }
             thread::sleep(Duration::from_millis(10));
         }
     }
