@@ -1,4 +1,5 @@
 name: Build MHA
+run-name: ${{ inputs.version }}
 
 # Manual build of the flashable Skyward recovery image for the Huawei Mate 9
 # (MHA). A minimal recovery ramdisk base extracted from TWRP is shipped in
