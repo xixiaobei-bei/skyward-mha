@@ -6,6 +6,11 @@ name: Build MHA
 # publishes it as a draft release.
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Release and tag name (e.g. v1.2)"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -44,7 +49,7 @@ jobs:
       - name: Publish a draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: mha-${{ github.run_number }}
+          TAG: ${{ inputs.version }}
         run: |
           gh release create "$TAG" \
             --draft \
