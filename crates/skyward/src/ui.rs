@@ -46,7 +46,7 @@ use skyward_ui::app::{
 };
 use skyward_ui::fmt::TimeZone;
 use skyward_ui::settings::{Keeper, Kept};
-use skyward_ui::surface::kms::KmsSurface;
+use skyward_ui::surface::{fb::FbSurface, kms::KmsSurface};
 use skyward_ui::{Canvas, Fonts, Lang, Surface};
 use skyward_vab::{Merge, Standing};
 use std::collections::{BTreeSet, VecDeque};
@@ -1367,7 +1367,7 @@ struct Pages<'a> {
     info: skyward_info::DeviceInfo,
     unread: Untaken,
     fonts: Fonts,
-    surface: KmsSurface,
+    surface: Box<dyn Surface>,
     /// The frame last drawn.
     screen: Canvas,
     inputs: Inputs,
@@ -1514,7 +1514,10 @@ impl<'a> Pages<'a> {
             skyward_info::DeviceInfo::of_config(cfg, battery)
         });
         let fonts = Fonts::load(font, 0, mono)?;
-        let mut surface = KmsSurface::open("/dev/dri/card0")?;
+        let mut surface: Box<dyn Surface> = match KmsSurface::open("/dev/dri/card0") {
+            Ok(surface) => Box::new(surface),
+            Err(_) => Box::new(FbSurface::open("/dev/graphics/fb0")?),
+        };
         let (w, h) = surface.size();
         // A touch controller that follows the panel wakes as the panel goes
         // from rest to running, and at no other time. The recovery service
