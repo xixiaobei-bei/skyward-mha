@@ -68,20 +68,6 @@ pub fn make(device: &Path, filesystem: &str, extras: &[String], casefold: bool) 
         args.push((length / BLOCK).to_string());
     }
     let tool = tools::find(program)?;
-    // Some phones (Huawei Mate 9) carry an old mkfs.f2fs (1.10.0) that does
-    // not understand "-g android" (nor -b/-C/casefold/compression). Probe
-    // its usage line: if -g is missing, rebuild the args with the old feature
-    // set that this tool knows, as the phone's own recovery would.
-    let args = if filesystem == "f2fs" && !tool_supports(&tool, "-g") {
-        let mut legacy = command_legacy(filesystem, extras)?;
-        legacy.push(tools::path(device)?);
-        if let Some(length) = length(extras, || crate::size_bytes(device))? {
-            legacy.push((length / BLOCK).to_string());
-        }
-        legacy
-    } else {
-        args
-    };
     let ran = tool.run(&args)?;
     ensure!(ran.status == 0, "{} ended with {}: {}", tool.describe(&args), ran.status, ran.said.trim());
     Ok(())
@@ -94,32 +80,6 @@ pub fn make(device: &Path, filesystem: &str, extras: &[String], casefold: bool) 
 /// wide enough for project quota, checksums over its metadata where the
 /// table asks for them, and laid along the storage's own blocks where the
 /// table gives their sizes.
-/// Whether `tool` advertises `flag` in its no-argument usage text. Running
-/// mkfs with no device prints usage and exits non-zero, but never touches a
-/// disk, so it is a safe capability probe.
-fn tool_supports(tool: &tools::Tool, flag: &str) -> bool {
-    match tool.run(&[]) {
-        Ok(ran) => ran.said.contains(flag),
-        Err(_) => false,
-    }
-}
-
-/// The f2fs arguments for an old mkfs.f2fs (f2fs-tools <= 1.10) that lacks
-/// -g, -b, -C and the casefold/compression features. Keep the quota and
-/// encrypt features it does know, so FBE data is made correctly.
-fn command_legacy(filesystem: &str, extras: &[String]) -> Result<Vec<String>> {
-    let has = |flag: &str| extras.iter().any(|e| e == flag);
-    let mut args: Vec<String> = Vec::new();
-    match filesystem {
-        "f2fs" => {
-            let _ = has; // reserved for parity with command()
-            args.extend(["-O", "encrypt"].map(String::from));
-        }
-        other => bail!("{other} has no legacy mkfs arguments"),
-    }
-    Ok(args)
-}
-
 fn command(device: &Path, filesystem: &str, extras: &[String], casefold: bool, page: u64) -> Result<(&'static str, Vec<String>)> {
     let has = |flag: &str| extras.iter().any(|e| e == flag);
     let mut args = Vec::new();

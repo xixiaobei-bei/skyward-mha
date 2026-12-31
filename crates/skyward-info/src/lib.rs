@@ -7,7 +7,7 @@ use std::ffi::CStr;
 use std::fs;
 use std::io::ErrorKind;
 use std::os::unix::fs::MetadataExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::sync::Mutex;
 
@@ -24,15 +24,17 @@ const SYS_BLOCK: &str = "/sys/class/block";
 /// or parsed is an error. The installed system's partitions are the one
 /// source the recovery has to do without: where their build properties
 /// cannot be read, the details are as where nothing is mounted, and the
-/// log says why.
+/// log says why. The processor, the memory, the kernel and the storage are
+/// read from the running phone, and are absent only in the details the
+/// pages come up with where the phone's could not be read.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DeviceInfo {
     pub model: String,
     pub codename: String,
     pub soc: Option<skyward_config::Names>,
-    pub cpu: Cpu,
+    pub cpu: Option<Cpu>,
     /// `MemTotal` in KiB.
-    pub ram_kib: u64,
+    pub ram_kib: Option<u64>,
     /// Panel resolution as width × height in pixels.
     pub panel: Option<(u32, u32)>,
     /// Marketed screen diagonal in inches.
@@ -42,13 +44,45 @@ pub struct DeviceInfo {
     /// The locale the installed system is built to start in, such as
     /// `zh-CN`.
     pub locale: Option<String>,
+    /// The time zone the installed system is built to start in, by its
+    /// name in the tz database, such as `Asia/Shanghai`.
+    pub time_zone: Option<String>,
     pub security_patch: Option<PatchLevel>,
-    pub kernel: String,
-    pub storage: Storage,
+    pub kernel: Option<String>,
+    pub storage: Option<Storage>,
     pub battery: Option<Battery>,
     pub slot: Option<Slot>,
     pub snapshot: SnapshotState,
     pub boot: Boot,
+}
+
+impl DeviceInfo {
+    /// What the phone's configuration alone tells of it, with `battery`
+    /// for the battery: the details the pages come up with where the
+    /// phone's could not be read, until a later reading brings them.
+    pub fn of_config(cfg: &DeviceConfig, battery: Option<Battery>) -> DeviceInfo {
+        let d = &cfg.display;
+        DeviceInfo {
+            model: cfg.device.model.clone(),
+            codename: cfg.device.codename.clone(),
+            soc: cfg.device.soc.clone(),
+            cpu: None,
+            ram_kib: None,
+            panel: (d.width > 0 && d.height > 0).then_some((d.width, d.height)),
+            screen: d.diagonal,
+            os_version: None,
+            android: None,
+            locale: None,
+            time_zone: None,
+            security_patch: None,
+            kernel: None,
+            storage: None,
+            battery,
+            slot: None,
+            snapshot: SnapshotState::None,
+            boot: Boot { unlocked: None, verified: None },
+        }
+    }
 }
 
 /// `ro.build.version.security_patch`, a calendar date.
@@ -137,6 +171,128 @@ pub struct Boot {
     pub verified: Option<String>,
 }
 
+/// The properties exported with the logs, of all the phone sets: how it
+/// started, what it is and what is installed on it. None tells one phone
+/// from the others of its model, as a serial number does.
+pub const REPORTED_PROPS: [&str; 31] = [
+    "ro.board.platform",
+    "ro.boot.bootdevice",
+    "ro.boot.bootreason",
+    "ro.boot.dynamic_partitions",
+    "ro.boot.flash.locked",
+    "ro.boot.hardware.sku",
+    "ro.boot.hwc",
+    "ro.boot.hwlevel",
+    "ro.boot.hwversion",
+    "ro.boot.product.hardware.sku",
+    "ro.boot.secureboot",
+    "ro.boot.slot_suffix",
+    "ro.boot.vbmeta.device_state",
+    "ro.boot.verifiedbootstate",
+    "ro.boot.veritymode",
+    "ro.bootloader",
+    "ro.bootmode",
+    "ro.build.ab_update",
+    "ro.build.fingerprint",
+    "ro.build.type",
+    "ro.build.version.incremental",
+    "ro.build.version.release",
+    "ro.build.version.sdk",
+    "ro.build.version.security_patch",
+    "ro.hardware",
+    "ro.product.device",
+    "ro.product.mod_device",
+    "ro.product.model",
+    "ro.product.name",
+    "sys.usb.config",
+    "sys.usb.state",
+];
+
+/// The properties init keeps the state of each service it runs in, which
+/// are exported besides.
+const SERVICES: &str = "init.svc.";
+
+/// The properties exported with the logs as the phone has them set, in the
+/// order of their names.
+pub fn reported_props() -> Vec<(String, String)> {
+    let mut set: Vec<(String, String)> = REPORTED_PROPS.iter().filter_map(|name| Some((name.to_string(), prop(name)?))).collect();
+    set.extend(skyward_sys::props(SERVICES));
+    set.sort();
+    set
+}
+
+impl DeviceInfo {
+    /// What a report of a fault is read with, as the text exported with the
+    /// logs: the recovery's version and what is known of the phone, one to
+    /// a line, then `props` as `getprop` prints them.
+    pub fn report(&self, props: &[(String, String)]) -> String {
+        let cpu = |c: Cpu| match c.max_khz {
+            Some(khz) => format!("{} cores, up to {khz} kHz", c.cores),
+            None => format!("{} cores", c.cores),
+        };
+        let storage = |s: Storage| match s.free {
+            Some(free) => format!("{} bytes, {free} free", s.total),
+            None => format!("{} bytes", s.total),
+        };
+        let facts = [
+            ("model", Some(self.model.clone())),
+            ("codename", Some(self.codename.clone())),
+            ("soc", self.soc.as_ref().map(|soc| soc.en.clone())),
+            ("cpu", self.cpu.map(cpu)),
+            ("ram", self.ram_kib.map(|kib| format!("{kib} KiB"))),
+            ("panel", self.panel.map(|(w, h)| format!("{w}x{h}"))),
+            ("system", self.os_version.clone()),
+            ("android", self.android.clone()),
+            ("security patch", self.security_patch.map(|p| format!("{:04}-{:02}-{:02}", p.year, p.month, p.day))),
+            ("kernel", self.kernel.clone()),
+            ("storage", self.storage.map(storage)),
+            ("battery", self.battery.as_ref().map(|b| format!("{}%, {:?}", b.level, b.charge))),
+            ("slot", self.slot.map(|slot| slot.letter().to_string())),
+            ("update", Some(format!("{:?}", self.snapshot))),
+            ("bootloader", self.boot.unlocked.map(|unlocked| if unlocked { "unlocked" } else { "locked" }.to_string())),
+            ("verified boot", self.boot.verified.clone()),
+        ];
+        let mut text = format!("Skyward {VERSION}\n");
+        for (name, value) in facts {
+            if let Some(value) = value {
+                text.push_str(&format!("{name}: {value}\n"));
+            }
+        }
+        if !props.is_empty() {
+            text.push('\n');
+        }
+        for (name, value) in props {
+            text.push_str(&format!("[{name}]: [{value}]\n"));
+        }
+        text
+    }
+}
+
+/// Where the kernel shows what it kept in memory across the last restart,
+/// once pstore is mounted there: its messages up to the restart, and what
+/// it wrote as it stopped.
+pub const PSTORE: &str = "/sys/fs/pstore";
+
+/// The records the kernel kept across the last restart, as `folder` shows
+/// them, in the order of their names; none where the kernel keeps none.
+pub fn kept_records(folder: &Path) -> Result<Vec<PathBuf>> {
+    let entries = match fs::read_dir(folder) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(e).with_context(|| format!("list {}", folder.display())),
+    };
+    let mut records = Vec::new();
+    for entry in entries {
+        let entry = entry.with_context(|| format!("list {}", folder.display()))?;
+        let kind = entry.file_type().with_context(|| format!("look at {}", entry.path().display()))?;
+        if kind.is_file() {
+            records.push(entry.path());
+        }
+    }
+    records.sort();
+    Ok(records)
+}
+
 pub fn collect(cfg: &DeviceConfig) -> Result<DeviceInfo> {
     collect_with(cfg, battery_now()?)
 }
@@ -159,21 +315,64 @@ pub fn collect_with(cfg: &DeviceConfig, battery: Option<Battery>) -> Result<Devi
         model: system.get("ro.product.marketname").unwrap_or_else(|| cfg.device.model.clone()),
         codename: cfg.device.codename.clone(),
         soc: cfg.device.soc.clone(),
-        cpu: cpu(Path::new(CPU))?,
-        ram_kib: mem_total(&read("/proc/meminfo")?)?,
+        cpu: Some(cpu(Path::new(CPU))?),
+        ram_kib: Some(mem_total(&read("/proc/meminfo")?)?),
         panel: (d.width > 0 && d.height > 0).then_some((d.width, d.height)),
         screen: d.diagonal,
         os_version: system.get(&cfg.device.os_version_prop),
         android: system.get("ro.build.version.release"),
         locale: system.get("ro.product.locale"),
+        time_zone: system.get(TIME_ZONE).filter(|zone| !zone.is_empty()),
         security_patch: system.get("ro.build.version.security_patch").map(|s| s.parse()).transpose()?,
-        kernel: kernel_release()?,
-        storage: storage()?,
+        kernel: Some(kernel_release()?),
+        storage: Some(storage()?),
         battery,
         slot: skyward_vab::current_slot()?,
         snapshot: skyward_vab::snapshot_state()?,
         boot: Boot { unlocked, verified: skyward_block::boot_param("androidboot.verifiedbootstate")? },
     })
+}
+
+/// The property Android keeps its time zone under, by the zone's name in
+/// the tz database: the one a build starts in among its build properties,
+/// and the one set since among the properties init keeps.
+const TIME_ZONE: &str = "persist.sys.timezone";
+
+/// Where init keeps the properties that last from one start to the next,
+/// from the top of the data partition.
+const KEPT_PROPS: &str = "property/persistent_properties";
+
+/// init's `PersistentProperties` from persistent_properties.proto.
+#[derive(Clone, PartialEq, prost::Message)]
+struct KeptProps {
+    #[prost(message, repeated, tag = "1")]
+    properties: Vec<KeptProp>,
+}
+
+/// Its `PersistentPropertyRecord`.
+#[derive(Clone, PartialEq, prost::Message)]
+struct KeptProp {
+    #[prost(string, optional, tag = "1")]
+    name: Option<String>,
+    #[prost(string, optional, tag = "2")]
+    value: Option<String>,
+}
+
+/// The time zone the installed system is set to, by its name in the tz
+/// database, as init keeps it in the data partition mounted at `data`. A
+/// data partition made afresh keeps none until the system has started from
+/// it.
+pub fn kept_time_zone(data: &Path) -> Result<Option<String>> {
+    use prost::Message;
+    let path = data.join(KEPT_PROPS);
+    let bytes = match fs::read(&path) {
+        Ok(bytes) => bytes,
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e).with_context(|| format!("read {}", path.display())),
+    };
+    let kept = KeptProps::decode(bytes.as_slice()).with_context(|| format!("read {} as init's kept properties", path.display()))?;
+    let zone = kept.properties.into_iter().find(|p| p.name.as_deref() == Some(TIME_ZONE)).and_then(|p| p.value);
+    Ok(zone.filter(|zone| !zone.is_empty()))
 }
 
 /// Build properties of the system the About page describes.
@@ -199,7 +398,7 @@ impl SystemProps {
         }
         let read = match skyward_vab::current_slot()? {
             Some(slot) => installed_props(slot),
-            None => installed_props_legacy(),
+            None => Ok(HashMap::new()),
         };
         let why = read.as_ref().err().map(|e| format!("{e:#}"));
         if PROPS_UNREAD.lock().expect("nothing panics while it is held").untold(why.as_deref()) {
@@ -230,25 +429,14 @@ const BOOT_PROPS: &str = "ro.boot.";
 /// after them, as Xiaomi's odm imports what each hardware version sets; so
 /// they come first here too, the same in a recovery as in the system.
 pub fn installed_props(slot: Slot) -> Result<HashMap<String, String>> {
-    let parts = skyward_vab::mounted_partitions(slot)?
-        .into_iter()
-        .map(|m| (m.partition.strip_suffix(slot.suffix()).expect("mounted partitions carry the slot suffix").to_string(), m))
-        .collect();
-    props_of(parts)
-}
-
-/// The installed system's build properties on a phone that keeps one
-/// system, in partitions named without a slot.
-pub fn installed_props_legacy() -> Result<HashMap<String, String>> {
-    props_of(skyward_vab::mounted_partitions_legacy()?.into_iter().map(|m| (m.partition.clone(), m)).collect())
-}
-
-/// `parts`, each named by its base partition, read in init's order.
-fn props_of(mut parts: Vec<(String, skyward_vab::Mounted)>) -> Result<HashMap<String, String>> {
-    parts.sort_by_key(|(base, _)| PROP_ORDER.iter().position(|b| *b == base.as_str()).unwrap_or(PROP_ORDER.len()));
+    let base = |m: &skyward_vab::Mounted| -> String {
+        m.partition.strip_suffix(slot.suffix()).expect("mounted partitions carry the slot suffix").to_string()
+    };
+    let mut parts = skyward_vab::mounted_partitions(slot)?;
+    parts.sort_by_key(|m| PROP_ORDER.iter().position(|b| *b == base(m)).unwrap_or(PROP_ORDER.len()));
     let mut props: HashMap<String, String> = skyward_sys::props(BOOT_PROPS).into_iter().collect();
-    for (base, m) in &parts {
-        let files: &[&str] = match base.as_str() {
+    for m in &parts {
+        let files: &[&str] = match base(m).as_str() {
             "system" => &["system/build.prop"],
             "vendor" => &["default.prop", "build.prop"],
             _ => &["etc/build.prop"],
@@ -371,12 +559,6 @@ pub fn battery_now() -> Result<Option<Battery>> {
     battery(Path::new(POWER_SUPPLY))
 }
 
-/// Some fuel gauges (Huawei's hisi_bci) report capacity in mAh rather than
-/// the µAh the rest of Skyward expects. Small values are mAh; scale them.
-fn capacity_uah(path: &std::path::Path) -> Result<Option<u64>> {
-    Ok(parse_opt(path, "capacity")?.map(|v: u64| if v < 10_000 { v * 1000 } else { v }))
-}
-
 /// The first power supply whose type is `Battery`; `None` while no fuel-gauge
 /// driver is loaded.
 fn battery(root: &Path) -> Result<Option<Battery>> {
@@ -413,8 +595,8 @@ fn battery(root: &Path) -> Result<Option<Battery>> {
         temp: parse_opt(dir.join("temp"), "temp")?,
         health: read_opt(dir.join("health"))?,
         cycles: parse_opt(dir.join("cycle_count"), "cycle_count")?,
-        design: capacity_uah(&dir.join("charge_full_design"))?,
-        full: capacity_uah(&dir.join("charge_full"))?,
+        design: parse_opt(dir.join("charge_full_design"), "charge_full_design")?,
+        full: parse_opt(dir.join("charge_full"), "charge_full")?,
         voltage: parse_opt(dir.join("voltage_now"), "voltage_now")?,
         // How quickly the charger charges: 0 normally, then fast, flash,
         // turbo and super, which the stock SystemUI all counts quick.
@@ -456,11 +638,90 @@ mod tests {
     }
 
     #[test]
+    fn a_report_tells_what_is_known_of_the_phone_and_then_the_properties() {
+        let info = DeviceInfo {
+            model: "Xiaomi 13 Ultra".into(),
+            codename: "ishtar".into(),
+            soc: None,
+            cpu: Some(Cpu { cores: 8, max_khz: Some(3_187_200) }),
+            ram_kib: Some(15_472_464),
+            panel: Some((1440, 3200)),
+            screen: Some(6.73),
+            os_version: Some("OS3.0.305.0.WMACNXM".into()),
+            android: Some("16".into()),
+            locale: Some("zh-CN".into()),
+            time_zone: Some("Asia/Shanghai".into()),
+            security_patch: Some(PatchLevel { year: 2026, month: 4, day: 1 }),
+            kernel: None,
+            storage: Some(Storage { total: 494_384_795_648, free: None }),
+            battery: None,
+            slot: Some(Slot::B),
+            snapshot: SnapshotState::Merging,
+            boot: Boot { unlocked: Some(true), verified: Some("orange".into()) },
+        };
+        let props = [("init.svc.logd".to_string(), "running".to_string()), ("ro.bootmode".to_string(), "recovery".to_string())];
+        let report = info.report(&props);
+        let lines: Vec<&str> = report.lines().collect();
+        assert_eq!(lines, [
+            &format!("Skyward {VERSION}"),
+            "model: Xiaomi 13 Ultra",
+            "codename: ishtar",
+            "cpu: 8 cores, up to 3187200 kHz",
+            "ram: 15472464 KiB",
+            "panel: 1440x3200",
+            "system: OS3.0.305.0.WMACNXM",
+            "android: 16",
+            "security patch: 2026-04-01",
+            "storage: 494384795648 bytes",
+            "slot: B",
+            "update: Merging",
+            "bootloader: unlocked",
+            "verified boot: orange",
+            "",
+            "[init.svc.logd]: [running]",
+            "[ro.bootmode]: [recovery]",
+        ]);
+        assert!(!info.report(&[]).contains("\n\n"), "with no properties, the phone's details alone");
+        let named: Vec<&str> = REPORTED_PROPS.into_iter().filter(|name| name.contains("serial")).collect();
+        assert!(named.is_empty(), "no property that tells one phone from another is exported");
+        assert!(REPORTED_PROPS.is_sorted(), "in the order they are exported in");
+    }
+
+    #[test]
+    fn the_records_the_kernel_kept_are_the_files_its_folder_shows() {
+        let at = tempfile::tempdir().unwrap();
+        assert!(kept_records(&at.path().join("pstore")).unwrap().is_empty(), "a kernel that keeps none shows no folder");
+        assert!(kept_records(at.path()).unwrap().is_empty(), "nothing kept across the last restart");
+        fs::write(at.path().join("dmesg-ramoops-0"), b"Kernel panic").unwrap();
+        fs::write(at.path().join("console-ramoops-0"), b"the messages up to the restart").unwrap();
+        fs::create_dir(at.path().join("folder")).unwrap();
+        let records = kept_records(at.path()).unwrap();
+        assert_eq!(records, [at.path().join("console-ramoops-0"), at.path().join("dmesg-ramoops-0")]);
+    }
+
+    #[test]
     fn mem_total_from_meminfo() {
         // Values reported by a Xiaomi 17 Ultra.
         let text = "MemTotal:       15472464 kB\nMemFree:         2381608 kB\n";
         assert_eq!(mem_total(text).unwrap(), 15_472_464);
         assert!(mem_total("MemFree: 1 kB\n").is_err());
+    }
+
+    #[test]
+    fn the_time_zone_the_system_is_set_to_is_read_from_what_init_keeps() {
+        use prost::Message;
+        let record = |name: &str, value: &str| KeptProp { name: Some(name.into()), value: Some(value.into()) };
+        let data = tempfile::tempdir().unwrap();
+        assert_eq!(kept_time_zone(data.path()).unwrap(), None, "a data partition made afresh");
+        let file = data.path().join(KEPT_PROPS);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        let kept = KeptProps { properties: vec![record("persist.sys.locale", "tr-TR"), record(TIME_ZONE, "Europe/Istanbul"), record("persist.sys.timezone_confidence", "100")] };
+        fs::write(&file, kept.encode_to_vec()).unwrap();
+        assert_eq!(kept_time_zone(data.path()).unwrap().as_deref(), Some("Europe/Istanbul"));
+        fs::write(&file, KeptProps { properties: vec![record("persist.sys.locale", "tr-TR"), record(TIME_ZONE, "")] }.encode_to_vec()).unwrap();
+        assert_eq!(kept_time_zone(data.path()).unwrap(), None, "a system that has set none");
+        fs::write(&file, [0xff, 0xff, 0xff]).unwrap();
+        assert!(kept_time_zone(data.path()).is_err(), "a file that is not init's");
     }
 
     #[test]

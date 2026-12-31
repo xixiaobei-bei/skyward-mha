@@ -58,13 +58,7 @@ pub struct Sleeper {
 
 impl Sleeper {
     pub fn start() -> Result<Sleeper> {
-        // Older kernels (Huawei Mate 9's 4.9) have no mem_sleep node; their
-        // `mem` suspend uses the platform's default state. Setting s2idle is
-        // an optimisation, not a requirement, so do not fail recovery here.
-        match fs::write(MEM_SLEEP, "s2idle") {
-            Ok(()) => {}
-            Err(e) => eprintln!("skip s2idle {MEM_SLEEP}: {e}"),
-        }
+        fs::write(MEM_SLEEP, "s2idle").with_context(|| format!("write s2idle to {MEM_SLEEP}"))?;
         let (tell, told) = worker::telling().context("make the sleeper's wake pipe")?;
         let leave = Arc::new((Mutex::new(Leave { allowed: false, not_before: Instant::now() }), Condvar::new()));
         let shared = leave.clone();
@@ -167,12 +161,6 @@ impl Wakeful {
 /// leave back while the thread waited for the wakeup events in progress to
 /// end: none then.
 fn sleep(allowed: impl Fn() -> bool) -> Option<Slept> {
-    // Kernels without mem_sleep (Huawei Mate 9's 4.9) cannot choose a safe
-    // suspend state; here `mem` reboots the phone instead of waking. Keep
-    // the screen on rather than suspend into a reboot.
-    if !std::path::Path::new(MEM_SLEEP).exists() {
-        return Some(Slept::Refused("no mem_sleep node; suspend disabled".into()));
-    }
     let count = match fs::read_to_string(WAKEUP_COUNT) {
         Ok(count) => count,
         Err(e) => return Some(Slept::Refused(format!("read {WAKEUP_COUNT}: {e}"))),

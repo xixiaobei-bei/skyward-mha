@@ -4,6 +4,11 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[lints]
+workspace = true
+
 [dependencies]
 anyhow = { workspace = true }
 libc = { workspace = true }
+md-5 = "0.10.6"
+sha2 = "0.10.9"

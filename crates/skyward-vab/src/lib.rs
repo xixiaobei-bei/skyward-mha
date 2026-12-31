@@ -10,10 +10,9 @@ mod partitions;
 pub mod snapshots;
 
 pub use partitions::{
-    check_merge, legacy_point, map_slot, map_whole, mount_legacy_one, mount_legacy_partitions, mount_one, mount_partitions,
-    mount_point, mounted_partitions, mounted_partitions_legacy, release_partitions, slot_bases, slot_sizes, snapshots_mapped,
-    start_merge, unmap_slot, unmap_whole, unmount_legacy_one, unmount_legacy_partitions, unmount_one, unmount_partitions, Mounted,
-    Mounts, SlotMaps, Whole, LEGACY,
+    can_remake, check_merge, map_slot, map_whole, mount_one, mount_partitions, mount_point, mounted_partitions, release_partitions,
+    remake, settle, slot_bases, slot_names, slot_rooms, slot_sizes, snapshots_mapped, start_merge, unmap_slot, unmap_whole, unmount_one,
+    unmount_partitions, Mounted, Mounts, Remade, SlotMaps, Whole,
 };
 pub use snapshots::Merge;
 
@@ -265,11 +264,6 @@ impl Update {
 }
 
 pub fn snapshot_state() -> Result<SnapshotState> {
-    // A phone that keeps no super partition keeps no snapshots of one
-    // either, whatever its metadata partition holds.
-    if !Path::new(skyward_block::BY_NAME).join("super").exists() {
-        return Ok(SnapshotState::None);
-    }
     if !skyward_block::mount::is_mount_point(Path::new(METADATA))? {
         return Ok(SnapshotState::Unknown);
     }

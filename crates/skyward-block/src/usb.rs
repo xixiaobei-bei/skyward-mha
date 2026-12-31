@@ -53,22 +53,15 @@ impl Drive {
 /// The USB drives plugged in that hold anything, by the names of their
 /// disks. A drive pulled out while it is looked at is left out.
 pub fn drives() -> Result<Vec<Drive>> {
-    drives_in(Path::new(SYS_BLOCK), on_usb)
+    drives_in(Path::new(SYS_BLOCK))
 }
 
-/// The SD cards in the phone's card slot that hold anything, by the names
-/// of their disks. SDIO peripherals such as Wi-Fi hang from an mmc host
-/// too, but do not appear as `mmcblk` disks.
-pub fn sd_cards() -> Result<Vec<Drive>> {
-    drives_in(Path::new(SYS_BLOCK), on_mmc)
-}
-
-fn drives_in(listed: &Path, bus: fn(&Path) -> bool) -> Result<Vec<Drive>> {
+fn drives_in(listed: &Path) -> Result<Vec<Drive>> {
     let mut found = Vec::new();
     for entry in fs::read_dir(listed).with_context(|| format!("read {}", listed.display()))? {
         let link = entry.with_context(|| format!("read {}", listed.display()))?.path();
         let Some(device) = present(fs::canonicalize(&link)).with_context(|| format!("follow {}", link.display()))? else { continue };
-        if !bus(&device) {
+        if !on_usb(&device) {
             continue;
         }
         // A card reader with no card in it is a disk of no size.
@@ -106,24 +99,6 @@ fn on_usb(device: &Path) -> bool {
     })
 }
 
-/// Whether a disk's device hangs from an MMC host as a memory card in a
-/// slot does, and is a block card rather than an SDIO peripheral.
-fn on_mmc(device: &Path) -> bool {
-    let parts: Vec<&std::ffi::OsStr> = device
-        .components()
-        .filter_map(|c| match c {
-            Component::Normal(name) => Some(name),
-            _ => None,
-        })
-        .collect();
-    parts.windows(2).any(|w| {
-        w[0] == "mmc_host"
-            && w[1].to_str().is_some_and(|n| {
-                n.strip_prefix("mmc").is_some_and(|d| !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit()))
-            })
-    }) && device.file_name().is_some_and(|n| n.to_string_lossy().starts_with("mmcblk"))
-}
-
 /// The size the kernel gives a disk or partition at `dir`, in 512-byte
 /// sectors; none once it is gone.
 fn sectors(dir: &Path) -> Result<Option<u64>> {
@@ -146,23 +121,19 @@ fn present<T>(r: std::io::Result<T>) -> std::io::Result<Option<T>> {
     }
 }
 
-/// Show `drive` at `at`: the first of its partitions, or its disk, that
-/// holds a filesystem the kernel reads. `writable` asks for read and write,
-/// falling back to read only when the filesystem cannot be mounted writable.
-/// Gives the partition and the filesystem shown.
-pub fn mount(drive: &Drive, at: &Path, writable: bool) -> Result<(String, &'static str)> {
+/// Show `drive` read only at `at`: the first of its partitions, or its
+/// disk, that holds a filesystem the kernel reads. Gives the partition and
+/// the filesystem shown.
+pub fn mount(drive: &Drive, at: &Path) -> Result<(String, &'static str)> {
     fs::create_dir_all(at).with_context(|| format!("create {}", at.display()))?;
-    let modes: &[&str] = if writable { &["rw", "ro"] } else { &["ro"] };
     let mut tried = Vec::new();
     for name in drive.candidates() {
         let device = Path::new(DEV_BLOCK).join(name);
         for (filesystem, own) in FILESYSTEMS {
-            for mode in modes {
-                let options: Vec<String> = [*mode, "nosuid", "nodev", "noexec", own].map(str::to_string).into();
-                match mount::mount(&device, at, filesystem, &options) {
-                    Ok(()) => return Ok((name.to_string(), filesystem)),
-                    Err(e) => tried.push(format!("{name} as {filesystem} ({mode}): {}", e.root_cause())),
-                }
+            let options: Vec<String> = ["ro", "nosuid", "nodev", "noexec", own].map(str::to_string).into();
+            match mount::mount(&device, at, filesystem, &options) {
+                Ok(()) => return Ok((name.to_string(), filesystem)),
+                Err(e) => tried.push(format!("{name} as {filesystem}: {}", e.root_cause())),
             }
         }
     }
@@ -199,7 +170,7 @@ mod tests {
         let usb = "platform/soc/a600000.ssusb/a600000.dwc3/xhci-hcd.0.auto/usb1";
         disk(&root, &format!("{usb}/1-1/1-1:1.0/host1/target1:0:0/1:0:0:0/block/sdg"), 60_437_492, &[("sdg2", 60_000_000), ("sdg1", 409_600)]);
         disk(&root, &format!("{usb}/1-2/1-2:1.0/host2/target2:0:0/2:0:0:0/block/sdh"), 0, &[]);
-        let found = drives_in(&root.join("block"), on_usb).unwrap();
+        let found = drives_in(&root.join("block")).unwrap();
         let sdg = Drive { disk: "sdg".into(), parts: vec![("sdg1".into(), 409_600 * 512), ("sdg2".into(), 60_000_000 * 512)] };
         assert_eq!(found, [sdg], "the phone's storage, a loop device and an empty card reader are left out");
         fs::remove_dir_all(&root).unwrap();
