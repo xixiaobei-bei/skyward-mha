@@ -1236,7 +1236,18 @@ fn set_slot(slot: skyward_vab::Slot) -> Result<skyward_vab::BootSlots, String> {
 /// and the booted slot's partitions come off.
 fn detach(services: Vec<Service>) -> Detach {
     Box::new(move || {
-        let slot = skyward_vab::current_slot()?.context("not an A/B phone")?;
+        let Some(slot) = skyward_vab::current_slot()? else {
+            let mounted = skyward_vab::mounted_partitions_legacy()?;
+            let busy = services::pin(&services, &mounted)?;
+            for m in mounted.into_iter().rev() {
+                if busy.contains(&m.mount_point) {
+                    mount::umount_detach_over(&m.mount_point)?;
+                } else {
+                    mount::umount_over(&m.mount_point)?;
+                }
+            }
+            return Ok(());
+        };
         let mounted = skyward_vab::mounted_partitions(slot)?;
         let busy = services::pin(&services, &mounted)?;
         skyward_vab::release_partitions(slot, &busy)
@@ -3038,8 +3049,12 @@ impl Pages<'_> {
                 }
             }
             Effect::Flash { partition, place, pick } => {
-                let slot = skyward_vab::current_slot()?.context("not an A/B phone")?;
-                self.installer.as_ref().context("no installer holds an image")?.flash(partition, pick.slots(place, slot));
+                use skyward_install::Place as FlashPlace;
+                let slots = match place {
+                    FlashPlace::Single | FlashPlace::Unslotted => Vec::new(),
+                    _ => pick.slots(place, skyward_vab::current_slot()?.context("not an A/B phone")?),
+                };
+                self.installer.as_ref().context("no installer holds an image")?.flash(partition, slots);
             }
             Effect::Cancel => self.cancel_install(now)?,
             Effect::ReadMounts => self.app.set_mounts(self.mounts()),
