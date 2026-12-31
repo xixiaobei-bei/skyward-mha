@@ -15,7 +15,7 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 
 const METADATA: &str = "/metadata";
-const FOLDER: &str = "/metadata/skyward";
+const FOLDER: &str = "/skyward/settings";
 const FILE: &str = "/metadata/skyward/settings.json";
 /// The networks joined. Their passwords are in it, so it is root's alone
 /// to read and to write.
@@ -90,11 +90,15 @@ pub fn write_networks(networks: &SavedNetworks) -> Result<()> {
 
 fn write_whole(file: &str, text: &str, mode: Option<u32>) -> Result<()> {
     with_metadata(|| {
-        skyward_vab::metadata_writable(true)?;
-        let wrote = write_file(file, text, mode);
-        let back = skyward_vab::metadata_writable(false);
-        wrote?;
-        back
+        if Path::new(skyward_block::BY_NAME).join("metadata").exists() {
+            skyward_vab::metadata_writable(true)?;
+            let wrote = write_file(file, text, mode);
+            let back = skyward_vab::metadata_writable(false);
+            wrote?;
+            back
+        } else {
+            write_file(file, text, mode)
+        }
     })
 }
 
@@ -123,11 +127,17 @@ fn write_file(file: &str, text: &str, mode: Option<u32>) -> Result<()> {
 /// Do `work` on /metadata, mounted read-only for the moment where it is not
 /// mounted, as in fastboot, and taken away again after.
 fn with_metadata<T>(work: impl FnOnce() -> Result<T>) -> Result<T> {
+    let device = Path::new(skyward_block::BY_NAME).join("metadata");
+    if !device.exists() {
+        // Mate 9 has no metadata partition; keep settings in the recovery
+        // folder instead of failing to mount every turn.
+        return work();
+    }
     let at = Path::new(METADATA);
     if mount::is_mount_point(at)? {
         return work();
     }
-    mount::mount_ro(&Path::new(skyward_block::BY_NAME).join("metadata"), at)?;
+    mount::mount_ro(&device, at)?;
     let done = work();
     mount::umount(at)?;
     done
