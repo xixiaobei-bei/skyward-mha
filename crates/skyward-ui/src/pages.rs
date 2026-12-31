@@ -502,7 +502,7 @@ pub fn mount(cx: &Ctx) -> Frame {
 }
 
 /// Who made the recovery, as the About page names them under its version.
-const AUTHOR: &str = "© 2026 Kirk Lin";
+const AUTHOR: &str = "© 2026 Kirk Lin/Xinran/xixiaobei";
 
 /// About this device, modelled on the stock「我的设备」: the wordmark, the
 /// version and its author over a moving colour field, and the summary,
@@ -920,9 +920,10 @@ pub fn install(cx: &Ctx) -> Frame {
     let from_sd = Action::Open(Screen::Choose(Place::SdCard));
     let mut out = hits(&methods.rows[methods.rows.len() - 4..], &[from_storage, from_usb, from_sd, Action::Sideload]);
     // A phone that can hold a second system installs one from here too.
-    let what = l.pick(match cx.state.dual_boot {
-        true => texts::install::WHAT_WITH_SECOND_SYSTEM,
-        false => texts::install::WHAT,
+    let what = l.pick(match cx.info.slot {
+        None => texts::install::WHAT_A_ONLY,
+        Some(_) if cx.state.dual_boot => texts::install::WHAT_WITH_SECOND_SYSTEM,
+        Some(_) => texts::install::WHAT,
     });
     let y = widgets::footnote(&mut c, t, f, methods.bottom, what);
     let y = widgets::section(&mut c, t, f, y, l.pick(texts::common::OPTIONS));
@@ -1438,6 +1439,7 @@ fn finished(
         }
         Outcome::Flashed { partition, slots } => {
             let detail = match slots.as_slice() {
+                [] if cx.info.slot.is_none() => installed::flashed_plain(l, partition),
                 [] => installed::flashed_whole(l, partition),
                 [slot] => installed::flashed_one(l, partition, slot.letter()),
                 [a, b] => installed::flashed_two(l, partition, a.letter(), b.letter()),
@@ -1856,7 +1858,11 @@ pub fn backup(cx: &Ctx) -> Frame {
         true => (texts::backup::DATA_HOLDS, texts::backup::MEDIA_HOLDS),
         false => (texts::backup::DATA_HOLDS_LOCKED, texts::backup::MEDIA_HOLDS_LOCKED),
     };
-    let boot = l.pick(texts::backup::BOOT_HOLDS);
+    let boot = l.pick(if cx.info.slot.is_none() {
+        texts::backup::BOOT_HOLDS_A_ONLY
+    } else {
+        texts::backup::BOOT_HOLDS
+    });
     let modem = l.pick(texts::backup::MODEM_HOLDS);
     let subs = [boot, system, l.pick(data), l.pick(media), modem];
     let rows: Vec<Row> = BACKUP_PARTS
@@ -2788,7 +2794,11 @@ pub fn skyward_update(cx: &Ctx) -> Frame {
     let y = widgets::info_card(&mut c, t, f, y, &[(l.pick(texts::update::CURRENT_VERSION), VERSION.to_string())]);
     let y = widgets::section(&mut c, t, f, y, l.pick(texts::update::ONLINE));
     let y = skyward_online(&mut c, cx, y, &mut out);
-    let points = [l.pick(texts::skyward_update::FROM_GITHUB), l.pick(texts::skyward_update::BOTH_SLOTS), l.pick(texts::skyward_update::REBOOT_TO_USE)];
+    let points = if cx.info.slot.is_none() {
+        vec![l.pick(texts::skyward_update::FROM_GITHUB), l.pick(texts::skyward_update::REBOOT_TO_USE)]
+    } else {
+        vec![l.pick(texts::skyward_update::FROM_GITHUB), l.pick(texts::skyward_update::BOTH_SLOTS), l.pick(texts::skyward_update::REBOOT_TO_USE)]
+    };
     let y = widgets::notes(&mut c, t, f, y + t.m.card_gap, l.pick(texts::common::NOTES), &points);
     Frame::new(t, fit(c, t, y), out, l.pick(texts::page::SKYWARD_UPDATE), top)
 }
