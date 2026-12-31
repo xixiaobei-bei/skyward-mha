@@ -954,6 +954,7 @@ impl App {
             Confirm::DeleteEntries => fx.push(Effect::Delete(self.ticked_paths())),
             // The partition has to be open; whether its users have unlocked
             // their own files makes no difference.
+            Confirm::DisableFbe => fx.push(Effect::DisableFbe),
             Confirm::Relabel => match self.state.data {
                 Data::Open | Data::Locked { .. } => fx.push(Effect::Relabel),
                 Data::Opening => self.say(l.pick(DATA_OPENING), now),

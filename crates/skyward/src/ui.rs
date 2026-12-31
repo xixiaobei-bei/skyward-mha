@@ -3120,6 +3120,7 @@ impl Pages<'_> {
                 self.app.file_job_started(FileTask::Delete { paths });
             }
             Effect::StopJob => self.worker.as_ref().context("there is no work on files to stop")?.stop(),
+            Effect::DisableFbe => self.disable_fbe(now)?,
             Effect::Relabel => self.relabel(now)?,
             Effect::StopRelabel => self.relabeler.as_ref().context("there is no relabeling to stop")?.stop(),
             // Partitions that cannot be read are the page's to say.
@@ -3480,6 +3481,14 @@ impl Pages<'_> {
     /// Give the data partition's files the labels the installed system's
     /// rules give them. Rules kept on a partition that is not mounted are
     /// the page's to report, with what to do first.
+    fn disable_fbe(&mut self, now: u64) -> Result<()> {
+        match disable_fbe::run() {
+            Ok((report, _)) => self.app.report(&report, now),
+            Err(e) => self.app.report(&format!("解除强制加密失败：{e:#}"), now),
+        }
+        Ok(())
+    }
+
     fn relabel(&mut self, now: u64) -> Result<()> {
         ensure!(self.relabeler.is_none(), "relabeling is under way already");
         let slot = skyward_vab::current_slot()?.context("not an A/B phone")?;

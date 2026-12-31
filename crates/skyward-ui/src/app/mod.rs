@@ -98,6 +98,8 @@ pub use wlan::*;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Screen {
     Decrypt,
+    /// Removing the forced-encryption flags from the phone's fstab.
+    DisableFbe,
     Home,
     Settings,
     Reboot,
@@ -230,6 +232,7 @@ pub enum Screen {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Confirm {
+    DisableFbe,
     Reboot,
     /// Restart to emergency download, which the reboot page asks for apart
     /// from every other place it restarts to.
@@ -541,6 +544,8 @@ pub enum HapticScene {
 /// Work the runtime carries out on the UI's behalf.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Effect {
+    /// Remove the forced-encryption flags from the phone's fstab.
+    DisableFbe,
     Reboot(Target),
     /// A short tap of the vibration motor.
     Haptic,

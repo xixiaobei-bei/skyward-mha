@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 mod backup;
 #[cfg(target_os = "android")]
 mod decrypt;
+mod disable_fbe;
 #[cfg(target_os = "android")]
 mod filework;
 #[cfg(target_os = "android")]

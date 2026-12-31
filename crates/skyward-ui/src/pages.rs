@@ -93,6 +93,7 @@ pub fn render(screen: Screen, cx: &Ctx) -> Frame {
         Screen::Unsaved => unsaved(cx),
         Screen::Terminal => terminal(cx),
         Screen::Relabel => relabel(cx),
+        Screen::DisableFbe => disable_fbe(cx),
         Screen::Filesystems => filesystems(cx),
         Screen::Filesystem => filesystem(cx),
         Screen::PartWork => part_work(cx),
@@ -132,6 +133,7 @@ pub fn confirm_label(which: Confirm, s: &State) -> (&'static str, bool) {
             FsAction::Repair => (confirm::REPAIR, true),
             FsAction::Remake(_) => (confirm::CHANGE, true),
         },
+        Confirm::DisableFbe => (texts::disable_fbe::SLIDE, true),
         Confirm::Reboot => (confirm::REBOOT, false),
         Confirm::Edl => (confirm::ENTER_EDL, true),
         Confirm::Wipe => (confirm::WIPE, true),
@@ -2328,6 +2330,7 @@ pub fn advanced(cx: &Ctx) -> Frame {
     let tools = widgets::list(&mut c, t, f, top, &[
         Row::new(l.pick(texts::page::FILES)).icon(BLUE, Icon::Folder),
         Row::new(l.pick(texts::page::TERMINAL)).icon(SLATE, Icon::Terminal),
+        Row::new(l.pick(texts::disable_fbe::TITLE)).icon(BLUE, Icon::Lock),
         Row::new(l.pick(texts::page::RELABEL)).icon(PURPLE, Icon::Shield),
         Row::new(l.pick(texts::page::FILESYSTEMS)).icon(RED, Icon::Mount),
         Row::new(l.pick(texts::page::LOGS)).icon(ORANGE, Icon::Log),
@@ -2336,12 +2339,30 @@ pub fn advanced(cx: &Ctx) -> Frame {
     let out = hits(&tools.rows, &[
         Action::Open(Screen::Files),
         Action::Open(Screen::Terminal),
+        Action::Open(Screen::DisableFbe),
         Action::Open(Screen::Relabel),
         Action::Open(Screen::Filesystems),
         Action::Open(Screen::Logs),
         Action::Open(Screen::Update),
     ]);
     Frame::new(t, c, out, l.pick(texts::page::ADVANCED), top)
+}
+
+/// Removing the forced-encryption flags from the phone's fstab: what it
+/// does and a swipe to start it. dm-verity is left alone.
+pub fn disable_fbe(cx: &Ctx) -> Frame {
+    let (t, f, s) = (cx.t, cx.f, cx.state);
+    let l = s.lang;
+    let mut c = page(cx);
+    let mut out = Vec::new();
+    let top = t.m.content_top;
+    let title = l.pick(texts::disable_fbe::TITLE);
+    let mut y = widgets::paragraph(&mut c, t, f, top, l.pick(texts::disable_fbe::DESCRIPTION));
+    y = widgets::footnote(&mut c, t, f, y, l.pick(texts::disable_fbe::NOTE));
+    let (label, danger) = confirm_label(Confirm::DisableFbe, cx.state);
+    let track = widgets::confirm(&mut c, t, f, y + t.m.dp(24.0), label, danger, s.confirm);
+    out.push(Hit { rect: track, action: Action::Confirm(Confirm::DisableFbe) });
+    Frame::new(t, c, out, title, top)
 }
 
 /// Giving the data partition's files the SELinux labels the installed
