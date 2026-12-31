@@ -447,9 +447,20 @@ fn run(s: &Service, who: &Credentials, given: &Given) -> Result<String> {
 /// as `who`. Where init sets it folders of libraries of its own, they are
 /// searched after those it is given here.
 fn command(s: &Service, who: &Credentials, given: &Given, handed: &[(String, OwnedFd)]) -> Command {
-    let mut cmd = Command::new(&s.path);
+    let early = Path::new("/system/bin/bootstrap/linker64");
+    let from_system = s.path.starts_with("/mnt/system/") && early.is_file();
+    let mut cmd = if from_system {
+        let mut c = Command::new(early);
+        c.arg(&s.path);
+        c
+    } else {
+        Command::new(&s.path)
+    };
     cmd.args(&s.args).current_dir("/").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
     let mut libraries = s.libraries.clone();
+    if from_system {
+        libraries.insert(0, "/apex/com.android.runtime/lib64/bionic".to_string());
+    }
     for (name, value) in &given.environment {
         match name == LIBRARY_PATH {
             true => libraries.push(value.clone()),

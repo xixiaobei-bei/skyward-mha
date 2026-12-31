@@ -838,7 +838,15 @@ fn start_supplicant(cfg: &Config, libraries: Option<&Path>) -> Result<Child> {
     if let Some(dir) = libraries {
         path.push(dir.to_string_lossy().into_owned());
     }
-    let mut child = Process::new(&cfg.supplicant)
+    let early = std::path::Path::new("/system/bin/bootstrap/linker64");
+    let mut child = if early.is_file() {
+        path.insert(0, "/apex/com.android.runtime/lib64/bionic".to_string());
+        let mut c = Process::new(early);
+        c.arg(&cfg.supplicant);
+        c
+    } else {
+        Process::new(&cfg.supplicant)
+    }
         .args(["-i", &cfg.interface, "-D", "nl80211", "-c"])
         .arg(&settings)
         .env("LD_LIBRARY_PATH", path.join(":"))
