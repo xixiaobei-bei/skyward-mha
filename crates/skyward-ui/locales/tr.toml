@@ -149,6 +149,7 @@ restore_until_read = "Güncelleme durumu okunamadığı sürece önyükleme ve s
 other_phone = "Bu yedek başka bir cihaza ({device}) ait ve bu telefona geri yüklenemez."
 resized = "{name} bölümünün boyutu yedek alındığı zamankinden farklı; sistem güncellenmiş olabilir. Yedekteki sistem bölümleri geçerli sisteme geri yüklenemez."
 older_android = "Bu yedekteki data bölümü Android {was} sürümünden, bu telefon ise Android {now} çalıştırıyor. Daha eski bir Android bunu okuyamadığı için geri yüklenemez."
+data_reset = "Yedekten sonra data bölümü, fabrika ayarlarına sıfırlamada olduğu gibi yeniden oluşturuldu; bu nedenle yedekteki data bölümü geri yüklenemez."
 
 [update.standing]
 records_unread = "/metadata içindeki güncelleme kayıtları okunamadı"
@@ -307,6 +308,7 @@ dtbo = "dtbo imajı"
 vbmeta = "vbmeta imajı"
 whole_super = "super imajı"
 partition = "Bölüm imajı"
+system = "System image"
 
 [image.holds]
 kernel_and_recovery_ramdisk = "Çekirdek ve kurtarma ramdisk'i içerir"
@@ -405,6 +407,8 @@ unreadable_drive = "Dosya okunamadı. USB belleği kontrol edip tekrar deneyin."
 unreadable = "Dosya okunamadı."
 changed_sent = "Dosya gönderilirken değişti. Yeniden gönderin."
 changed_read = "Dosya okunurken değişti. Yeniden seçin."
+transfer_sd = "Couldn't read the package. Check the SD card and try again."
+unreadable_sd = "Couldn't read the file. Check the SD card and try again."
 
 [wlan]
 turn_on_note = "Açıkken sistem güncellemeleri ve Skyward'ın yeni sürümleri Wi-Fi üzerinden indirilebilir."
@@ -645,6 +649,8 @@ download_and_update = "İndir ve güncelle"
 from_github = "Yeni sürüm GitHub'dan indirilir ve SHA-256 değeri doğrulanınca recovery bölümlerine yazılır. Sisteme ve kullanıcı verilerine dokunulmaz."
 both_slots = "Yeni sürüm, bir sonraki açılışta kullanılacak slotun recovery bölümüne yazılır; diğer slotta Skyward varsa onun recovery bölümüne de yazılır."
 reboot_to_use = "Güncellemeden sonra yeni sürümü kullanmak için kurtarma moduna yeniden başlatın."
+in_plain = "Skyward {version} was written to the recovery partition."
+partly_plain = "Only part of the recovery partition was written; restarting to recovery may not start Skyward. Update again before restarting."
 
 [settings]
 light_mode = "Açık mod"
@@ -745,6 +751,7 @@ verify_signatures = "Zip imzalarını doğrula"
 verify_signatures_note = "Açıkken yalnızca bu telefonun resmi anahtarlarıyla imzalanmış zip'ler yüklenir."
 flash_skyward_again = "Skyward'ı yeniden flashla"
 flash_skyward_again_note = "Açıkken, sistem güncellemesinin veya flashlanabilir zip'in üzerine yazdığı recovery bölümlerine Skyward yeniden flashlanır."
+what_a_only = "Installs flashable zips and system images, and flashes kernel, recovery_ramdisk, system and vbmeta partition images. Only folders and .zip, .img files are listed."
 
 [install.title]
 from_computer = "Bilgisayardan yükle"
@@ -754,10 +761,12 @@ from_files = "Dosya yöneticisinden yükle"
 system_update = "Sistem güncellemesi yükle"
 security_update = "Güvenlik güncellemesi yükle"
 rescue = "Rescue modu"
+from_sd_card = "Install from an SD card"
 
 [place]
 storage = "Dahili depolama"
 usb_drive = "USB bellek"
+sd_card = "SD card"
 
 [installing]
 update_writing = "Adım 1/3: yeni sistem yazılıyor %{p}"
@@ -826,6 +835,10 @@ data_made_anew = "data bölümü telefonun sonraki açılışında yeniden oluş
 more_commands = "Bilgisayardan başka komutlar gönderebilirsiniz."
 reason = "Neden"
 package = "Paket"
+reflashed_plain = "Skyward was written back into the recovery partition."
+keep_sd_card = "Don't remove the SD card until the file is read."
+cancel_keep_sd_card = "Don't remove the SD card until the file is read. Going back cancels the install."
+until_keep_sd_card = "Don't remove the SD card or turn off the phone until the install finishes."
 
 [installing.confirm]
 wipe_needed = "Tüm veriler temizlenmeli"
@@ -862,6 +875,7 @@ flashing = "{partition} flashlanıyor"
 keep_cable = "Flashlama bitene kadar kabloyu çıkarmayın."
 keep_power = "Flashlama bitene kadar telefonu kapatmayın."
 keep_usb_drive = "Flashlama bitene kadar USB belleği çıkarmayın."
+keep_sd_card = "Don't remove the SD card until flashing finishes."
 
 [installed]
 choose_another = "Başka dosya seç"
@@ -881,6 +895,7 @@ second_system = "{name} ikinci sistem olarak yüklendi. Ona “Çift önyükleme
 cancelled = "İptal edildi"
 cant_install = "Yüklenemiyor"
 failed = "Yükleme başarısız"
+flashed_plain = "Flashed to the {partition} partition."
 
 [installed.damage]
 system_send = "Geçerli sistemin üzerine kısmen yazıldı; bu nedenle yeniden başlatınca hiçbir sistem açılmaz. Tam OTA paketini yeniden gönderin ve yükleme bitince yeniden başlatın."
@@ -914,6 +929,9 @@ frees_note = "“Yer aç” altındakilerin hiçbiri kişisel veri değildir. Si
 wiped_size = "{size} temizlendi"
 keep_backups = "Yedekleri koru"
 note = "Uygulama verilerini veya uygulama önbelleklerini temizlemek için önce data bölümünün şifresi çözülmelidir. Temizlenenler geri getirilemez."
+all = "Tüm veriler"
+everything = "Her şey"
+stays = "Sistem ve yüklü güncellemeler kalır. Sonrasında telefonun yeniden kurulması gerekir."
 
 [wipe.chosen]
 one = "{n} öğe seçildi, {size}"
@@ -1002,6 +1020,7 @@ compress_note = "Daha küçük olur, daha uzun sürer"
 verify = "Bitince doğrula"
 verify_note = "Yedek dosyalarının eksiksiz olduğunu denetler"
 note = "Yedekler, başladıkları zamana göre adlandırılarak Skyward/backups klasörüne kaydedilir."
+boot_holds_a_only = "kernel and recovery_ramdisk"
 
 [backup.naming]
 title = "Ad ve not"
@@ -1507,6 +1526,7 @@ installing = "Yükleniyor. Bitmesini bekleyin"
 flashing = "Flashlanıyor. Bitmesini bekleyin"
 wiping = "Temizleniyor. Bitmesini bekleyin"
 reading = "Dosya okunuyor. Birazdan tekrar deneyin"
+unsaved = "Değişiklikler kaydedilmedi. Vazgeçmek için tekrar geri dönün"
 
 [license]
 terms_title = "Lisans"
@@ -1616,3 +1636,15 @@ none = "Burada yüklenecek bir şey yok"
 no_usb_drive = "USB bellek yok"
 connect_usb_drive = "Dosyalarını burada görmek için OTG ile bir USB bellek bağlayın."
 usb_drive_format = "FAT32 veya exFAT olarak biçimlendirilmiş bir USB bellek kullanın. {why}"
+
+[sd_card]
+wanted = "Insert an SD card"
+unreadable = "This SD card can't be read"
+choose = "Choose a package on the SD card"
+unreadable_format = "This SD card can't be read: {why}"
+
+[disable_fbe]
+title = "Disable forced data encryption"
+description = "Remove the fileencryption / forceencrypt flags from the vendor fstab so the data partition is no longer forcibly encrypted."
+note = "Takes effect after restarting into the system."
+slide = "Slide to disable forced encryption"

@@ -4,6 +4,7 @@
 use super::*;
 
 /// Where the USB drive plugged in is shown.
+pub const SD_CARD: &str = "/mnt/sd-card";
 pub const USB_DRIVE: &str = "/mnt/usb";
 
 /// What a USB drive plugged in that cannot be read is said to be, and what
@@ -20,6 +21,8 @@ pub enum Place {
     /// A USB drive plugged into the port, which the runtime shows read
     /// only.
     UsbDrive,
+    /// The SD card in the phone's card slot.
+    SdCard,
 }
 
 /// The USB drive plugged in, as the runtime found it.
@@ -525,6 +528,28 @@ impl App {
     /// and one shown while its page is up is read at once. The backups
     /// listed are looked for again, and a backup on a drive gone leaves its
     /// page.
+    /// The runtime found the SD card in the slot, shown or not, or found
+    /// none; its page reads the card again as soon as it appears.
+    pub fn set_sd_card(&mut self, card: Option<UsbDrive>) -> Vec<Effect> {
+        if card == self.state.sd_card {
+            return Vec::new();
+        }
+        self.state.sd_card = card;
+        self.state.sd = Folder::new("");
+        self.refresh();
+        let page = Screen::Choose(Place::SdCard);
+        if self.screen() != page {
+            return Vec::new();
+        }
+        *self.top_mut() = (page, 0.0, Focus::Unset);
+        self.fling = None;
+        self.bounce = None;
+        self.seek = None;
+        self.pull = 0.0;
+        self.snap = true;
+        self.arrive_at(page)
+    }
+
     pub fn set_usb_drive(&mut self, drive: Option<UsbDrive>) -> Vec<Effect> {
         if drive == self.state.usb_drive {
             return Vec::new();

@@ -149,6 +149,7 @@ restore_until_read = "无法读取更新状态，暂不恢复启动分区和系�
 other_phone = "该备份来自其他设备（{device}），无法恢复到本机。"
 resized = "{name} 的大小与备份时不同，系统可能已更新。该备份中的系统分区无法恢复到当前系统。"
 older_android = "该备份的 data 分区来自 Android {was}，本机当前为 Android {now}，无法恢复到更低的 Android 版本。"
+data_reset = "备份后 data 分区已重新创建，例如恢复过出厂设置，该备份中的 data 分区无法恢复。"
 
 [update.standing]
 records_unread = "无法读取 /metadata 中的更新记录"
@@ -306,6 +307,7 @@ dtbo = "dtbo 镜像"
 vbmeta = "vbmeta 镜像"
 whole_super = "super 镜像"
 partition = "分区镜像"
+system = "系统镜像"
 
 [image.holds]
 kernel_and_recovery_ramdisk = "包含内核和恢复模式 ramdisk"
@@ -402,6 +404,8 @@ unreadable_drive = "读取文件失败，请检查 U 盘连接后重试。"
 unreadable = "读取文件失败。"
 changed_sent = "文件在发送过程中被修改，请重新发送。"
 changed_read = "文件在读取过程中被修改，请重新选择。"
+transfer_sd = "读取更新包失败，请检查 SD 卡连接后重试。"
+unreadable_sd = "读取文件失败，请检查 SD 卡连接后重试。"
 
 [wlan]
 turn_on_note = "开启后，可连接 WLAN 下载系统更新和 Skyward 新版本。"
@@ -640,6 +644,8 @@ download_and_update = "下载并更新"
 from_github = "新版本从 GitHub 下载，校验 SHA-256 后写入 recovery 分区，不会改动系统和用户数据。"
 both_slots = "新版本将写入下次启动所用槽位的 recovery 分区；另一个槽位装有 Skyward 时，也会一并更新。"
 reboot_to_use = "更新完成后，重启到恢复模式即可使用新版本。"
+in_plain = "已将 Skyward {version} 刷入恢复分区。"
+partly_plain = "恢复分区仅写入了部分内容，重启到恢复模式可能无法进入 Skyward。请重新更新，完成后再重启。"
 
 [settings]
 light_mode = "浅色模式"
@@ -739,6 +745,7 @@ verify_signatures = "验证刷机包签名"
 verify_signatures_note = "开启后，仅安装带有本机官方签名的刷机包。"
 flash_skyward_again = "自动重新刷入 Skyward"
 flash_skyward_again_note = "开启后，安装系统更新或刷机包时被覆盖的 recovery 分区将重新刷入 Skyward。"
+what_a_only = "支持安装带安装脚本的刷机包与系统镜像，以及刷入 kernel、recovery_ramdisk、system、vbmeta 分区镜像。选择文件时仅列出文件夹以及 .zip、.img 文件。"
 
 [install.title]
 from_computer = "通过电脑安装"
@@ -748,10 +755,12 @@ from_files = "从文件管理安装"
 system_update = "安装系统更新"
 security_update = "安装安全更新"
 rescue = "救援模式"
+from_sd_card = "从 SD 卡安装"
 
 [place]
 storage = "内部存储"
 usb_drive = "U 盘"
+sd_card = "SD 卡"
 
 [installing]
 update_writing = "第 1 步，共 3 步：写入新系统 {p}%"
@@ -820,6 +829,10 @@ data_made_anew = "下次开机时将重新创建 data 分区"
 more_commands = "你可以继续在电脑上发送命令。"
 reason = "原因"
 package = "更新包"
+reflashed_plain = "已将 Skyward 重新刷入恢复分区。"
+keep_sd_card = "读取完成前，请不要拔出 SD 卡。"
+cancel_keep_sd_card = "读取完成前，请不要拔出 SD 卡。返回将取消安装。"
+until_keep_sd_card = "安装完成前，请不要拔出 SD 卡或关机。"
 
 [installing.confirm]
 wipe_needed = "需清除全部数据"
@@ -856,6 +869,7 @@ flashing = "正在刷入 {partition}"
 keep_cable = "刷入完成前，请不要断开数据线。"
 keep_power = "刷入完成前，请不要关机。"
 keep_usb_drive = "刷入完成前，请不要拔出 U 盘。"
+keep_sd_card = "刷入完成前，请不要拔出 SD 卡。"
 
 [installed]
 choose_another = "选择其他文件"
@@ -875,6 +889,7 @@ second_system = "{name} 已安装为第二系统，可在「双系统」中切�
 cancelled = "已取消"
 cant_install = "无法安装"
 failed = "安装失败"
+flashed_plain = "已刷入 {partition} 分区。"
 
 [installed.damage]
 system_send = "当前系统已被部分覆盖，重启后将无法进入系统。请重新发送完整更新包，安装完成后再重启。"
@@ -908,6 +923,9 @@ frees_note = "「释放空间」中的内容不包含个人数据，系统和应
 wiped_size = "已清除 {size}"
 keep_backups = "保留备份"
 note = "清除应用数据和应用缓存前，需先完成「解密」。清除后无法恢复。"
+all = "全部数据"
+everything = "全部内容"
+stays = "系统和已安装的更新不受影响，清除后需重新设置手机。"
 
 [wipe.chosen]
 other = "已选择 {n} 项，共 {size}"
@@ -993,6 +1011,7 @@ compress_note = "备份更小，耗时更长"
 verify = "完成后校验"
 verify_note = "确认备份文件完整"
 note = "备份将保存在 Skyward/backups 文件夹中，以开始备份的时间命名。"
+boot_holds_a_only = "kernel 和 recovery_ramdisk"
 
 [backup.naming]
 title = "名称和备注"
@@ -1491,6 +1510,7 @@ installing = "正在安装，请等待安装完成"
 flashing = "正在刷入，请等待刷入完成"
 wiping = "正在清除，请等待清除完成"
 reading = "正在读取文件，请稍后再试"
+unsaved = "修改尚未保存，再次返回将放弃修改"
 
 [license]
 terms_title = "许可证"
@@ -1600,3 +1620,15 @@ none = "暂无可安装的文件"
 no_usb_drive = "未连接 U 盘"
 connect_usb_drive = "通过 OTG 连接 U 盘后，将在此显示其中的文件。"
 usb_drive_format = "请使用 FAT32 或 exFAT 格式的 U 盘。{why}"
+
+[sd_card]
+wanted = "请插入 SD 卡"
+unreadable = "无法读取该 SD 卡"
+choose = "在 SD 卡中选择刷机包"
+unreadable_format = "无法读取该 SD 卡：{why}"
+
+[disable_fbe]
+title = "解除 data 强制加密"
+description = "移除 vendor fstab 中的 fileencryption / forceencrypt 标志，让 data 分区不再被强制加密。"
+note = "重启系统后生效。"
+slide = "滑动以解除强制加密"

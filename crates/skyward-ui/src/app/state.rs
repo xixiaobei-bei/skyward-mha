@@ -172,6 +172,10 @@ pub struct State {
     /// The folder of internal storage a file to install is chosen in, its
     /// path from the top of the storage.
     pub storage: Folder,
+    /// The SD card in the slot, as the runtime last found it, and the
+    /// folder of it a file to install is chosen in.
+    pub sd_card: Option<UsbDrive>,
+    pub sd: Folder,
     /// The USB drive plugged in, as the runtime last found it, and the
     /// folder of it a file to install is chosen in, its path from the top
     /// of the drive.
@@ -348,6 +352,8 @@ impl Default for State {
             held: Vec::new(),
             files: Folder::new("/"),
             storage: Folder::new(""),
+            sd_card: None,
+            sd: Folder::new(""),
             usb_drive: None,
             drive: Folder::new(""),
             order: Order::default(),
@@ -507,6 +513,7 @@ impl State {
         match place {
             Place::Storage => self.data.storage_open(),
             Place::UsbDrive => self.usb_drive == Some(UsbDrive::Shown),
+            Place::SdCard => self.sd_card == Some(UsbDrive::Shown),
         }
     }
 

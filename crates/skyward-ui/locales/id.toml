@@ -149,6 +149,7 @@ restore_until_read = "Partisi boot dan partisi sistem tidak dipulihkan selama st
 other_phone = "Cadangan ini berasal dari perangkat lain ({device}) dan tidak dapat dipulihkan ke ponsel ini."
 resized = "Ukuran {name} berbeda dengan saat pencadangan, jadi sistem mungkin sudah diupdate. Partisi sistem dalam cadangan ini tidak dapat dipulihkan ke sistem saat ini."
 older_android = "Partisi data dalam cadangan ini berasal dari Android {was}, sedangkan ponsel ini menjalankan Android {now}. Android yang lebih lama tidak dapat membacanya, jadi tidak dapat dipulihkan."
+data_reset = "Partisi data dibuat ulang setelah pencadangan, seperti pada reset pabrik, jadi partisi data dalam cadangan ini tidak dapat dipulihkan."
 
 [update.standing]
 records_unread = "Tidak dapat membaca catatan update di /metadata"
@@ -306,6 +307,7 @@ dtbo = "Image dtbo"
 vbmeta = "Image vbmeta"
 whole_super = "Image super"
 partition = "Image partisi"
+system = "System image"
 
 [image.holds]
 kernel_and_recovery_ramdisk = "Berisi kernel dan ramdisk recovery"
@@ -402,6 +404,8 @@ unreadable_drive = "Tidak dapat membaca file. Periksa drive USB, lalu coba lagi.
 unreadable = "Tidak dapat membaca file."
 changed_sent = "File berubah saat dikirim. Kirim lagi."
 changed_read = "File berubah saat dibaca. Pilih lagi."
+transfer_sd = "Couldn't read the package. Check the SD card and try again."
+unreadable_sd = "Couldn't read the file. Check the SD card and try again."
 
 [wlan]
 turn_on_note = "Jika aktif, update sistem dan versi baru Skyward dapat didownload melalui Wi-Fi."
@@ -640,6 +644,8 @@ download_and_update = "Download dan update"
 from_github = "Versi baru didownload dari GitHub dan ditulis ke partisi recovery setelah SHA-256-nya cocok. Sistem dan data pengguna tidak diubah."
 both_slots = "Versi baru ditulis ke partisi recovery slot yang digunakan pada booting berikutnya, dan ke partisi recovery slot lainnya jika slot itu berisi Skyward."
 reboot_to_use = "Setelah diupdate, mulai ulang ke recovery untuk menggunakan versi baru."
+in_plain = "Skyward {version} was written to the recovery partition."
+partly_plain = "Only part of the recovery partition was written; restarting to recovery may not start Skyward. Update again before restarting."
 
 [settings]
 light_mode = "Mode terang"
@@ -739,6 +745,7 @@ verify_signatures = "Verifikasi tanda tangan zip"
 verify_signatures_note = "Jika aktif, hanya zip yang ditandatangani dengan kunci resmi ponsel ini yang diinstal."
 flash_skyward_again = "Flash ulang Skyward"
 flash_skyward_again_note = "Jika aktif, Skyward di-flash kembali ke partisi recovery yang ditimpa oleh update sistem atau zip flashable."
+what_a_only = "Installs flashable zips and system images, and flashes kernel, recovery_ramdisk, system and vbmeta partition images. Only folders and .zip, .img files are listed."
 
 [install.title]
 from_computer = "Instal dari komputer"
@@ -748,10 +755,12 @@ from_files = "Instal dari Pengelola file"
 system_update = "Instal update sistem"
 security_update = "Instal update keamanan"
 rescue = "Mode rescue"
+from_sd_card = "Install from an SD card"
 
 [place]
 storage = "Penyimpanan internal"
 usb_drive = "Drive USB"
+sd_card = "SD card"
 
 [installing]
 update_writing = "Langkah 1 dari 3: menulis sistem baru {p}%"
@@ -820,6 +829,10 @@ data_made_anew = "Partisi data dibuat ulang saat ponsel booting berikutnya"
 more_commands = "Anda dapat mengirim perintah lain dari komputer."
 reason = "Alasan"
 package = "Paket"
+reflashed_plain = "Skyward was written back into the recovery partition."
+keep_sd_card = "Don't remove the SD card until the file is read."
+cancel_keep_sd_card = "Don't remove the SD card until the file is read. Going back cancels the install."
+until_keep_sd_card = "Don't remove the SD card or turn off the phone until the install finishes."
 
 [installing.confirm]
 wipe_needed = "Semua data harus dihapus"
@@ -856,6 +869,7 @@ flashing = "Mem-flash {partition}"
 keep_cable = "Jangan cabut kabel sampai selesai di-flash."
 keep_power = "Jangan matikan ponsel sampai selesai di-flash."
 keep_usb_drive = "Jangan cabut drive USB sampai selesai di-flash."
+keep_sd_card = "Don't remove the SD card until flashing finishes."
 
 [installed]
 choose_another = "Pilih file lain"
@@ -875,6 +889,7 @@ second_system = "{name} terinstal sebagai sistem kedua. Beralihlah ke sistem itu
 cancelled = "Dibatalkan"
 cant_install = "Tidak dapat menginstal"
 failed = "Penginstalan gagal"
+flashed_plain = "Flashed to the {partition} partition."
 
 [installed.damage]
 system_send = "Sistem saat ini sudah tertimpa sebagian, jadi mulai ulang tidak akan memulai sistem apa pun. Kirim lagi paket OTA lengkap, lalu mulai ulang setelah selesai diinstal."
@@ -908,6 +923,9 @@ frees_note = "Yang ada di “Kosongkan ruang” bukan data pribadi. Sistem dan a
 wiped_size = "{size} dihapus"
 keep_backups = "Pertahankan cadangan"
 note = "Menghapus data aplikasi atau cache aplikasi memerlukan partisi data yang sudah didekripsi. Yang sudah dihapus tidak dapat dikembalikan."
+all = "Semua data"
+everything = "Semuanya"
+stays = "Sistem dan update yang terinstal tetap ada. Setelah itu ponsel harus disiapkan lagi."
 
 [wipe.chosen]
 other = "{n} item dipilih, {size}"
@@ -993,6 +1011,7 @@ compress_note = "Lebih kecil, tetapi lebih lama dibuat"
 verify = "Verifikasi di akhir"
 verify_note = "Memeriksa keutuhan file cadangan"
 note = "Cadangan disimpan di folder Skyward/backups, dinamai menurut waktu mulainya."
+boot_holds_a_only = "kernel and recovery_ramdisk"
 
 [backup.naming]
 title = "Nama dan catatan"
@@ -1491,6 +1510,7 @@ installing = "Sedang menginstal. Tunggu sampai selesai"
 flashing = "Sedang mem-flash. Tunggu sampai selesai"
 wiping = "Sedang menghapus. Tunggu sampai selesai"
 reading = "Sedang membaca file. Coba lagi sebentar lagi"
+unsaved = "Perubahan belum disimpan. Kembali sekali lagi untuk membuangnya"
 
 [license]
 terms_title = "Lisensi"
@@ -1600,3 +1620,15 @@ none = "Tidak ada yang dapat diinstal di sini"
 no_usb_drive = "Tidak ada drive USB"
 connect_usb_drive = "Hubungkan drive USB melalui OTG untuk melihat filenya di sini."
 usb_drive_format = "Gunakan drive USB berformat FAT32 atau exFAT. {why}"
+
+[sd_card]
+wanted = "Insert an SD card"
+unreadable = "This SD card can't be read"
+choose = "Choose a package on the SD card"
+unreadable_format = "This SD card can't be read: {why}"
+
+[disable_fbe]
+title = "Disable forced data encryption"
+description = "Remove the fileencryption / forceencrypt flags from the vendor fstab so the data partition is no longer forcibly encrypted."
+note = "Takes effect after restarting into the system."
+slide = "Slide to disable forced encryption"

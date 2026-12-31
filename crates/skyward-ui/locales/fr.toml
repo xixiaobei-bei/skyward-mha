@@ -149,6 +149,7 @@ restore_until_read = "Les partitions de démarrage et les partitions système ne
 other_phone = "Cette sauvegarde provient d’un autre appareil ({device}) et ne peut pas être restaurée sur ce téléphone."
 resized = "La taille de {name} a changé depuis la sauvegarde\u00A0; le système a peut-être été mis à jour. Les partitions système de la sauvegarde ne peuvent pas être restaurées sur le système actuel."
 older_android = "La partition data de cette sauvegarde vient d’Android {was}, et ce téléphone utilise Android {now}. Un Android plus ancien ne peut pas la lire\u00A0; elle ne peut donc pas être restaurée."
+data_reset = "La partition data a été recréée après la sauvegarde, comme lors d’une réinitialisation d’usine\u00A0; la partition data de la sauvegarde ne peut donc pas être restaurée."
 
 [update.standing]
 records_unread = "Impossible de lire les enregistrements de la mise à jour dans /metadata"
@@ -308,6 +309,7 @@ dtbo = "Image dtbo"
 vbmeta = "Image vbmeta"
 whole_super = "Image super"
 partition = "Image de partition"
+system = "System image"
 
 [image.holds]
 kernel_and_recovery_ramdisk = "Contient un noyau et un ramdisk du recovery"
@@ -408,6 +410,8 @@ unreadable_drive = "Impossible de lire le fichier. Vérifiez la clé USB, puis r
 unreadable = "Impossible de lire le fichier."
 changed_sent = "Le fichier a changé pendant l’envoi. Renvoyez-le."
 changed_read = "Le fichier a changé pendant la lecture. Choisissez-le à nouveau."
+transfer_sd = "Couldn't read the package. Check the SD card and try again."
+unreadable_sd = "Couldn't read the file. Check the SD card and try again."
 
 [wlan]
 turn_on_note = "Si cette option est activée, les mises à jour du système et les nouvelles versions de Skyward peuvent être téléchargées en Wi-Fi."
@@ -650,6 +654,8 @@ download_and_update = "Télécharger et mettre à jour"
 from_github = "La nouvelle version est téléchargée depuis GitHub et écrite dans les partitions recovery une fois son SHA-256 vérifié. Le système et les données utilisateur ne sont pas modifiés."
 both_slots = "La nouvelle version est écrite dans la partition recovery du slot qui démarrera ensuite, et dans celle de l’autre slot si elle contient Skyward."
 reboot_to_use = "Une fois la mise à jour terminée, redémarrez en recovery pour utiliser la nouvelle version."
+in_plain = "Skyward {version} was written to the recovery partition."
+partly_plain = "Only part of the recovery partition was written; restarting to recovery may not start Skyward. Update again before restarting."
 
 [settings]
 light_mode = "Mode clair"
@@ -751,6 +757,7 @@ verify_signatures = "Vérifier la signature des zip"
 verify_signatures_note = "Si cette option est activée, seuls les zip signés avec les clés officielles de ce téléphone s’installent."
 flash_skyward_again = "Reflasher Skyward"
 flash_skyward_again_note = "Si cette option est activée, Skyward est reflashé dans les partitions recovery qu’une mise à jour du système ou un zip flashable écrase."
+what_a_only = "Installs flashable zips and system images, and flashes kernel, recovery_ramdisk, system and vbmeta partition images. Only folders and .zip, .img files are listed."
 
 [install.title]
 from_computer = "Installer depuis un ordinateur"
@@ -760,10 +767,12 @@ from_files = "Installer depuis Fichiers"
 system_update = "Installer une mise à jour du système"
 security_update = "Installer une mise à jour de sécurité"
 rescue = "Mode de secours"
+from_sd_card = "Install from an SD card"
 
 [place]
 storage = "Stockage interne"
 usb_drive = "Clé USB"
+sd_card = "SD card"
 
 [installing]
 update_writing = "Étape 1/3\u00A0: écriture du nouveau système {p}\u00A0%"
@@ -832,6 +841,10 @@ data_made_anew = "La partition data sera recréée au prochain démarrage du té
 more_commands = "Vous pouvez envoyer d’autres commandes depuis l’ordinateur."
 reason = "Motif"
 package = "Package"
+reflashed_plain = "Skyward was written back into the recovery partition."
+keep_sd_card = "Don't remove the SD card until the file is read."
+cancel_keep_sd_card = "Don't remove the SD card until the file is read. Going back cancels the install."
+until_keep_sd_card = "Don't remove the SD card or turn off the phone until the install finishes."
 
 [installing.confirm]
 wipe_needed = "Effacement complet requis"
@@ -868,6 +881,7 @@ flashing = "Flashage de {partition}"
 keep_cable = "Laissez le câble branché jusqu’à la fin du flashage."
 keep_power = "N’éteignez pas le téléphone avant la fin du flashage."
 keep_usb_drive = "Laissez la clé USB branchée jusqu’à la fin du flashage."
+keep_sd_card = "Don't remove the SD card until flashing finishes."
 
 [installed]
 choose_another = "Choisir un autre fichier"
@@ -887,6 +901,7 @@ second_system = "{name} est installé comme second système. Basculez vers lui d
 cancelled = "Annulé"
 cant_install = "Installation impossible"
 failed = "Échec de l’installation"
+flashed_plain = "Flashed to the {partition} partition."
 
 [installed.damage]
 system_send = "Le système actuel a été partiellement écrasé\u00A0; un redémarrage ne lancerait aucun système. Renvoyez le package OTA complet, puis redémarrez une fois l’installation terminée."
@@ -920,6 +935,9 @@ frees_note = "Rien de ce qui figure sous «\u00A0Libérer de l’espace\u00A0» 
 wiped_size = "Effacé\u00A0: {size}"
 keep_backups = "Conserver les sauvegardes"
 note = "L’effacement des données ou des caches des applications nécessite d’abord le déchiffrement de la partition data. Ce qui est effacé est irrécupérable."
+all = "Toutes les données"
+everything = "Tout le contenu"
+stays = "Le système et les mises à jour installées sont conservés. Le téléphone devra ensuite être configuré à nouveau."
 
 [wipe.chosen]
 one = "{n} élément choisi, {size}"
@@ -1011,6 +1029,7 @@ compress_note = "Plus petite, mais plus longue à créer"
 verify = "Vérifier à la fin"
 verify_note = "Contrôle l’intégrité des fichiers de la sauvegarde"
 note = "Les sauvegardes vont dans le dossier Skyward/backups, nommées d’après le moment où elles ont commencé."
+boot_holds_a_only = "kernel and recovery_ramdisk"
 
 [backup.naming]
 title = "Nom et note"
@@ -1523,6 +1542,7 @@ installing = "Installation en cours. Attendez la fin"
 flashing = "Flashage en cours. Attendez la fin"
 wiping = "Effacement en cours. Attendez la fin"
 reading = "Lecture du fichier. Réessayez dans un instant"
+unsaved = "Non enregistré. Un nouveau retour abandonne les modifications"
 
 [license]
 terms_title = "Licence"
@@ -1632,3 +1652,15 @@ none = "Rien à installer ici"
 no_usb_drive = "Aucune clé USB"
 connect_usb_drive = "Connectez une clé USB via OTG pour voir ses fichiers ici."
 usb_drive_format = "Utilisez une clé USB formatée en FAT32 ou exFAT. {why}"
+
+[sd_card]
+wanted = "Insert an SD card"
+unreadable = "This SD card can't be read"
+choose = "Choose a package on the SD card"
+unreadable_format = "This SD card can't be read: {why}"
+
+[disable_fbe]
+title = "Disable forced data encryption"
+description = "Remove the fileencryption / forceencrypt flags from the vendor fstab so the data partition is no longer forcibly encrypted."
+note = "Takes effect after restarting into the system."
+slide = "Slide to disable forced encryption"

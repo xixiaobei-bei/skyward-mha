@@ -186,6 +186,7 @@ older_android = "This backup's data partition is from Android {was}, and this ph
 
 # What the update page says of where an update stands, and the line under
 # it on what comes next.
+data_reset = "The data partition was made anew after the backup, as a factory reset does, so the backup's data partition can't be restored."
 [update.standing]
 records_unread = "Couldn't read the update's records in /metadata"
 not_written = "The update isn't fully written"
@@ -360,6 +361,7 @@ vbmeta = "vbmeta image"
 whole_super = "super image"
 # An image of a logical partition, or one only its file's name places.
 partition = "Partition image"
+system = "System image"
 
 [image.holds]
 kernel_and_recovery_ramdisk = "Holds a kernel and a recovery ramdisk"
@@ -467,6 +469,8 @@ unreadable_drive = "Couldn't read the file. Check the USB drive, then try again.
 unreadable = "Couldn't read the file."
 changed_sent = "The file changed while it was sent. Send it again."
 changed_read = "The file changed while it was read. Choose it again."
+transfer_sd = "Couldn't read the package. Check the SD card and try again."
+unreadable_sd = "Couldn't read the file. Check the SD card and try again."
 
 [wlan]
 turn_on_note = "When on, system updates and new versions of Skyward can download over Wi-Fi."
@@ -739,6 +743,8 @@ download_and_update = "Download and update"
 from_github = "The new version is downloaded from GitHub and goes into the recovery partitions once its SHA-256 checks out. The system and user data are left as they are."
 both_slots = "The new version goes into the recovery partition of the slot that starts next, and into the other slot's where it holds Skyward."
 reboot_to_use = "Once updated, reboot to recovery to use the new version."
+in_plain = "Skyward {version} was written to the recovery partition."
+partly_plain = "Only part of the recovery partition was written; restarting to recovery may not start Skyward. Update again before restarting."
 
 [settings]
 light_mode = "Light mode"
@@ -858,6 +864,7 @@ flash_skyward_again_note = "When on, Skyward goes back into the recovery partiti
 
 # How installing from each source is named: on the install page, and as
 # the title of the page that installs.
+what_a_only = "Installs flashable zips and system images, and flashes kernel, recovery_ramdisk, system and vbmeta partition images. Only folders and .zip, .img files are listed."
 [install.title]
 from_computer = "Install from a computer"
 from_storage = "Install from internal storage"
@@ -868,11 +875,13 @@ security_update = "Install a security update"
 rescue = "Rescue mode"
 
 # What a place is called at the top of its folders.
+from_sd_card = "Install from an SD card"
 [place]
 storage = "Internal storage"
 usb_drive = "USB drive"
 
 # The page that installs a package, step by step.
+sd_card = "SD card"
 [installing]
 update_writing = "Step 1 of 3: writing the new system {p}%"
 update_verifying = "Step 2 of 3: verifying {partition} ({n}/{count})"
@@ -947,6 +956,10 @@ reason = "Reason"
 package = "Package"
 
 # An install that waits to be confirmed.
+reflashed_plain = "Skyward was written back into the recovery partition."
+keep_sd_card = "Don't remove the SD card until the file is read."
+cancel_keep_sd_card = "Don't remove the SD card until the file is read. Going back cancels the install."
+until_keep_sd_card = "Don't remove the SD card or turn off the phone until the install finishes."
 [installing.confirm]
 wipe_needed = "All data has to be wiped"
 version_resets_with_cache = "Installing {v} then empties the data partition, apps, accounts, settings and internal storage included, and formats the metadata and cache partitions."
@@ -995,6 +1008,7 @@ keep_power = "Don't power off until it's flashed."
 keep_usb_drive = "Keep the USB drive in until it's flashed."
 
 # How an install ended, and where to go from there.
+keep_sd_card = "Don't remove the SD card until flashing finishes."
 [installed]
 choose_another = "Choose another file"
 send_again = "Send again"
@@ -1017,6 +1031,7 @@ failed = "Install failed"
 
 # What a failed install left behind. A package the computer sent is sent
 # again, a file chosen is installed or flashed again.
+flashed_plain = "Flashed to the {partition} partition."
 [installed.damage]
 system_send = "The current system was partly written over, so a reboot starts no system. Send the full OTA package again, and reboot once it's installed."
 system_install = "The current system was partly written over, so a reboot starts no system. Install the full OTA package again, and reboot once it's installed."
@@ -1058,6 +1073,9 @@ keep_backups = "Keep backups"
 note = "Wiping app data or app caches needs the data partition decrypted first. What is wiped can't be brought back."
 
 # The `n` parts chosen on the wipe page, and the `size` they take.
+all = "All data"
+everything = "Everything"
+stays = "The system and installed updates stay. The phone has to be set up again afterwards."
 [wipe.chosen]
 one = "{n} item chosen, {size}"
 other = "{n} items chosen, {size}"
@@ -1161,6 +1179,7 @@ note = "Backups go in the Skyward/backups folder, named by when they began."
 
 # What a backup left out as it could not be read: the heading, and why,
 # over the paths.
+boot_holds_a_only = "kernel and recovery_ramdisk"
 [backup.naming]
 title = "Name and note"
 name = "Name"
@@ -1777,6 +1796,7 @@ reading = "Reading the file. Try again shortly"
 
 # Skyward's own licence. The languages other than English read `notice`,
 # then the licence's own words in English under `original`.
+unsaved = "Changes aren't saved. Go back again to discard them"
 [license]
 terms_title = "License"
 terms = "GNU Affero General Public License, version 3 or later (AGPL-3.0-or-later)"
@@ -1897,3 +1917,15 @@ none = "Nothing here to install"
 no_usb_drive = "No USB drive"
 connect_usb_drive = "Connect a USB drive through OTG to see its files here."
 usb_drive_format = "Use a USB drive formatted as FAT32 or exFAT. {why}"
+
+[sd_card]
+wanted = "Insert an SD card"
+unreadable = "This SD card can't be read"
+choose = "Choose a package on the SD card"
+unreadable_format = "This SD card can't be read: {why}"
+
+[disable_fbe]
+title = "Disable forced data encryption"
+description = "Remove the fileencryption / forceencrypt flags from the vendor fstab so the data partition is no longer forcibly encrypted."
+note = "Takes effect after restarting into the system."
+slide = "Slide to disable forced encryption"

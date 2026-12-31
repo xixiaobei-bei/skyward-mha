@@ -41,7 +41,7 @@ use skyward_ui::app::{
     App, Asked, BackupAt, BackupEnd, BackupEntry, BackupRefusal, ClashChoice, Data, DownloadEnd, Effect, EraseStop, FileKind, FileOp,
     FileRow, FileSums, FileTask, FolderRefused, FsAction, FsRow, HapticScene, Have, Held, ItemEnd, ItemState, JobEnd, Keep, Keys, LeftOut, LeftOutWhy, Log, LogSources,
     Missing, MountFailure, NotUnlocked, Part, PartKind, PartStop, Place, RenameRefused, Screen, Shot, SkywardEnd, SkywardStage, Target,
-    Touch, UsbDrive, UsbLink, Wipe, DATA_OPENING, DATA_PARTITION, DOWNLOADS, INSTALL_UNFINISHED, USB_DRIVE,
+    Touch, UsbDrive, UsbLink, Wipe, DATA_OPENING, DATA_PARTITION, DOWNLOADS, INSTALL_UNFINISHED, SD_CARD, USB_DRIVE,
 };
 use skyward_ui::fmt::TimeZone;
 use skyward_ui::settings::{Keeper, Kept};
@@ -378,6 +378,7 @@ fn in_place(place: Place, path: &str) -> PathBuf {
     let top = match place {
         Place::Storage => Path::new(skyward_crypto::data::SDCARD),
         Place::UsbDrive => Path::new(USB_DRIVE),
+        Place::SdCard => Path::new(SD_CARD),
     };
     if path.is_empty() {
         top.to_path_buf()
@@ -684,13 +685,56 @@ fn look_for_drive(plugged: &mut Option<Plugged>, seen: &mut Option<String>) -> R
         *seen = Some(drive.disk.clone());
         return Ok(None);
     }
-    let shown = match usb::mount(&drive, Path::new(USB_DRIVE)) {
+    let shown = match usb::mount(&drive, Path::new(USB_DRIVE), false) {
         Ok((part, filesystem)) => {
             skyward_sys::kmsg(&format!("USB drive {part} shown at {USB_DRIVE} as {filesystem}"))?;
             Ok(())
         }
         Err(e) => {
             skyward_sys::kmsg(&format!("USB drive {} not shown: {e:#}", drive.disk))?;
+            Err(format!("{e:#}"))
+        }
+    };
+    let told = match &shown {
+        Ok(()) => UsbDrive::Shown,
+        Err(why) => UsbDrive::Unreadable(why.clone()),
+    };
+    *plugged = Some(Plugged { drive, shown });
+    *seen = None;
+    Ok(Some(Some(told)))
+}
+
+/// Look for the SD card in the slot: one gone is taken away from where it
+/// was shown, and one found in two looks running is shown read-write.
+fn look_for_sd_card(plugged: &mut Option<Plugged>, seen: &mut Option<String>) -> Result<Option<Option<UsbDrive>>> {
+    let found = usb::sd_cards()?.into_iter().find(Drive::ready);
+    if let Some(p) = plugged {
+        if found.is_some_and(|d| d.disk == p.drive.disk) {
+            return Ok(None);
+        }
+        if p.shown.is_ok() {
+            skyward_block::mount::umount_detach(Path::new(SD_CARD))?;
+        }
+        skyward_sys::kmsg(&format!("SD card {} is gone", p.drive.disk))?;
+        *plugged = None;
+        *seen = None;
+        return Ok(Some(None));
+    }
+    let Some(drive) = found else {
+        *seen = None;
+        return Ok(None);
+    };
+    if seen.as_deref() != Some(drive.disk.as_str()) {
+        *seen = Some(drive.disk.clone());
+        return Ok(None);
+    }
+    let shown = match usb::mount(&drive, Path::new(SD_CARD), true) {
+        Ok((part, filesystem)) => {
+            skyward_sys::kmsg(&format!("SD card {part} shown at {SD_CARD} as {filesystem}"))?;
+            Ok(())
+        }
+        Err(e) => {
+            skyward_sys::kmsg(&format!("SD card {} not shown: {e:#}", drive.disk))?;
             Err(format!("{e:#}"))
         }
     };
@@ -989,6 +1033,7 @@ enum Incoming {
     Input(Event),
     Asked(Request),
     Drive(Option<UsbDrive>),
+    SdCard(Option<UsbDrive>),
 }
 
 /// What a request on the recovery socket comes to. adbd asks for fastboot
@@ -1422,6 +1467,9 @@ struct Pages<'a> {
     skyward_updater: Option<updates::Worker>,
     /// The terminal page's shell, from when the page first asks for one.
     shell: Option<pty::Shell>,
+    /// The SD card in the slot, looked for each second.
+    plugged_sd: Option<Plugged>,
+    seen_sd: Option<String>,
     /// The USB drive plugged in, looked for each second.
     plugged: Option<Plugged>,
     seen: Option<String>,
@@ -1695,6 +1743,8 @@ impl<'a> Pages<'a> {
             skyward_checker: None,
             skyward_updater: None,
             shell: None,
+            plugged_sd: None,
+            seen_sd: None,
             plugged: None,
             seen: None,
             drive_at: Instant::now(),
@@ -1890,8 +1940,10 @@ impl<'a> Pages<'a> {
             self.asked = Some(Instant::now());
         }
         let mut drive_told = None;
+        let mut sd_told = None;
         if self.drive_at.elapsed().as_secs() >= 1 {
             drive_told = look_for_drive(&mut self.plugged, &mut self.seen)?;
+            sd_told = look_for_sd_card(&mut self.plugged_sd, &mut self.seen_sd)?;
             self.drive_at = Instant::now();
         }
         self.installer_told(now)?;
@@ -1910,7 +1962,7 @@ impl<'a> Pages<'a> {
         self.skyward_told(now)?;
         self.decrypt_told(now)?;
         self.shell_told(now)?;
-        self.take_in(drive_told, now)?;
+        self.take_in(drive_told, sd_told, now)?;
         self.offer_storage(now)
     }
 
@@ -2860,7 +2912,7 @@ impl Pages<'_> {
     /// the recovery socket, each answered as the recovery stands when its
     /// turn comes, and touches and keys. What the pages ask for is done in
     /// the order they ask.
-    fn take_in(&mut self, drive_told: Option<Option<UsbDrive>>, now: u64) -> Result<()> {
+    fn take_in(&mut self, drive_told: Option<Option<UsbDrive>>, sd_told: Option<Option<UsbDrive>>, now: u64) -> Result<()> {
         let requests = match &self.control {
             Some(c) => c.requests()?,
             None => Vec::new(),
@@ -2870,12 +2922,14 @@ impl Pages<'_> {
             .take()
             .into_iter()
             .chain(drive_told.map(Incoming::Drive))
+            .chain(sd_told.map(Incoming::SdCard))
             .chain(requests.into_iter().map(Incoming::Asked))
             .chain(self.inputs.read()?.into_iter().map(Incoming::Input));
         for came in incoming {
             let effects = match came {
                 Incoming::Arrived => self.app.arrive(),
                 Incoming::Drive(drive) => self.app.set_usb_drive(drive),
+                Incoming::SdCard(card) => self.app.set_sd_card(card),
                 Incoming::Asked(asked) => {
                     skyward_sys::kmsg(&format!("asked on the recovery socket: {asked:?}"))?;
                     answer(asked, self.fastboot)

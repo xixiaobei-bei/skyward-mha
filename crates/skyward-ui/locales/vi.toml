@@ -149,6 +149,7 @@ restore_until_read = "Phân vùng khởi động và phân vùng hệ thống kh
 other_phone = "Bản sao lưu này của một thiết bị khác ({device}) nên không thể khôi phục vào điện thoại này."
 resized = "{name} không còn kích thước như lúc sao lưu, có thể hệ thống đã được cập nhật. Không thể khôi phục các phân vùng hệ thống của bản sao lưu vào hệ thống hiện tại."
 older_android = "Phân vùng data của bản sao lưu này thuộc Android {was}, còn điện thoại này chạy Android {now}. Android cũ hơn không đọc được nên không thể khôi phục."
+data_reset = "Phân vùng data đã được tạo lại sau khi sao lưu, như khi đặt lại dữ liệu gốc, nên không thể khôi phục phân vùng data của bản sao lưu."
 
 [update.standing]
 records_unread = "Không đọc được bản ghi cập nhật trong /metadata"
@@ -307,6 +308,7 @@ dtbo = "Ảnh dtbo"
 vbmeta = "Ảnh vbmeta"
 whole_super = "Ảnh super"
 partition = "Ảnh phân vùng"
+system = "System image"
 
 [image.holds]
 kernel_and_recovery_ramdisk = "Chứa kernel và ramdisk recovery"
@@ -405,6 +407,8 @@ unreadable_drive = "Không đọc được tệp. Hãy kiểm tra ổ USB rồi 
 unreadable = "Không đọc được tệp."
 changed_sent = "Tệp đã thay đổi trong lúc gửi. Hãy gửi lại."
 changed_read = "Tệp đã thay đổi trong lúc đọc. Hãy chọn lại."
+transfer_sd = "Couldn't read the package. Check the SD card and try again."
+unreadable_sd = "Couldn't read the file. Check the SD card and try again."
 
 [wlan]
 turn_on_note = "Khi bật, có thể tải bản cập nhật hệ thống và phiên bản mới của Skyward qua Wi-Fi."
@@ -645,6 +649,8 @@ download_and_update = "Tải xuống và cập nhật"
 from_github = "Phiên bản mới được tải xuống từ GitHub và ghi vào các phân vùng recovery sau khi SHA-256 khớp. Hệ thống và dữ liệu người dùng được giữ nguyên."
 both_slots = "Phiên bản mới được ghi vào phân vùng recovery của khe khởi động lần tới, và của khe còn lại nếu khe đó đang chứa Skyward."
 reboot_to_use = "Sau khi cập nhật, hãy khởi động lại vào recovery để dùng phiên bản mới."
+in_plain = "Skyward {version} was written to the recovery partition."
+partly_plain = "Only part of the recovery partition was written; restarting to recovery may not start Skyward. Update again before restarting."
 
 [settings]
 light_mode = "Chế độ sáng"
@@ -745,6 +751,7 @@ verify_signatures = "Xác minh chữ ký zip"
 verify_signatures_note = "Khi bật, chỉ cài các gói zip được ký bằng khóa chính thức của điện thoại này."
 flash_skyward_again = "Flash lại Skyward"
 flash_skyward_again_note = "Khi bật, Skyward được ghi lại vào các phân vùng recovery bị bản cập nhật hệ thống hoặc gói zip flash ghi đè."
+what_a_only = "Installs flashable zips and system images, and flashes kernel, recovery_ramdisk, system and vbmeta partition images. Only folders and .zip, .img files are listed."
 
 [install.title]
 from_computer = "Cài từ máy tính"
@@ -754,10 +761,12 @@ from_files = "Cài từ Quản lý tệp"
 system_update = "Cài bản cập nhật hệ thống"
 security_update = "Cài bản cập nhật bảo mật"
 rescue = "Chế độ cứu hộ"
+from_sd_card = "Install from an SD card"
 
 [place]
 storage = "Bộ nhớ trong"
 usb_drive = "Ổ USB"
+sd_card = "SD card"
 
 [installing]
 update_writing = "Bước 1/3: ghi hệ thống mới {p}%"
@@ -826,6 +835,10 @@ data_made_anew = "Phân vùng data sẽ được tạo lại khi điện thoại
 more_commands = "Bạn có thể gửi thêm lệnh từ máy tính."
 reason = "Lý do"
 package = "Gói"
+reflashed_plain = "Skyward was written back into the recovery partition."
+keep_sd_card = "Don't remove the SD card until the file is read."
+cancel_keep_sd_card = "Don't remove the SD card until the file is read. Going back cancels the install."
+until_keep_sd_card = "Don't remove the SD card or turn off the phone until the install finishes."
 
 [installing.confirm]
 wipe_needed = "Phải xóa toàn bộ dữ liệu"
@@ -862,6 +875,7 @@ flashing = "Đang flash {partition}"
 keep_cable = "Giữ nguyên cáp cho đến khi flash xong."
 keep_power = "Đừng tắt nguồn cho đến khi flash xong."
 keep_usb_drive = "Giữ nguyên ổ USB cho đến khi flash xong."
+keep_sd_card = "Don't remove the SD card until flashing finishes."
 
 [installed]
 choose_another = "Chọn tệp khác"
@@ -881,6 +895,7 @@ second_system = "{name} đã được cài làm hệ thống thứ hai. Hãy chu
 cancelled = "Đã hủy"
 cant_install = "Không thể cài"
 failed = "Cài thất bại"
+flashed_plain = "Flashed to the {partition} partition."
 
 [installed.damage]
 system_send = "Hệ thống hiện tại đã bị ghi đè một phần nên khởi động lại sẽ không có hệ thống nào chạy được. Hãy gửi lại gói OTA đầy đủ và khởi động lại sau khi cài xong."
@@ -914,6 +929,9 @@ frees_note = "Các mục trong “Giải phóng dung lượng” không chứa d
 wiped_size = "Đã xóa {size}"
 keep_backups = "Giữ lại bản sao lưu"
 note = "Muốn xóa dữ liệu ứng dụng hoặc bộ nhớ đệm ứng dụng thì phải giải mã phân vùng data trước. Dữ liệu đã xóa không thể lấy lại."
+all = "Toàn bộ dữ liệu"
+everything = "Toàn bộ nội dung"
+stays = "Hệ thống và các bản cập nhật đã cài được giữ lại. Sau đó phải thiết lập lại điện thoại."
 
 [wipe.chosen]
 one = "Đã chọn {n} mục, {size}"
@@ -1002,6 +1020,7 @@ compress_note = "Nhỏ hơn nhưng tạo lâu hơn"
 verify = "Xác minh khi xong"
 verify_note = "Kiểm tra các tệp của bản sao lưu còn nguyên vẹn"
 note = "Bản sao lưu nằm trong thư mục Skyward/backups, đặt tên theo thời điểm bắt đầu."
+boot_holds_a_only = "kernel and recovery_ramdisk"
 
 [backup.naming]
 title = "Tên và ghi chú"
@@ -1507,6 +1526,7 @@ installing = "Đang cài. Hãy chờ cài xong"
 flashing = "Đang flash. Hãy chờ flash xong"
 wiping = "Đang xóa. Hãy chờ xóa xong"
 reading = "Đang đọc tệp. Hãy thử lại sau giây lát"
+unsaved = "Thay đổi chưa được lưu. Quay lại lần nữa để hủy thay đổi"
 
 [license]
 terms_title = "Giấy phép"
@@ -1616,3 +1636,15 @@ none = "Không có gì để cài ở đây"
 no_usb_drive = "Không có ổ USB"
 connect_usb_drive = "Kết nối ổ USB qua OTG để xem các tệp của nó tại đây."
 usb_drive_format = "Hãy dùng ổ USB định dạng FAT32 hoặc exFAT. {why}"
+
+[sd_card]
+wanted = "Insert an SD card"
+unreadable = "This SD card can't be read"
+choose = "Choose a package on the SD card"
+unreadable_format = "This SD card can't be read: {why}"
+
+[disable_fbe]
+title = "Disable forced data encryption"
+description = "Remove the fileencryption / forceencrypt flags from the vendor fstab so the data partition is no longer forcibly encrypted."
+note = "Takes effect after restarting into the system."
+slide = "Slide to disable forced encryption"

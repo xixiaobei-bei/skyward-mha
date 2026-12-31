@@ -149,6 +149,7 @@ restore_until_read = "Пока состояние обновления не уд
 other_phone = "Эта резервная копия сделана на другом устройстве ({device}), восстановить её на этом телефоне нельзя."
 resized = "Размер раздела {name} изменился после создания резервной копии: возможно, система была обновлена. Системные разделы из этой копии нельзя восстановить в текущую систему."
 older_android = "Раздел data в этой копии создан на Android {was}, а на телефоне установлен Android {now}. Более старый Android не прочитает его, поэтому восстановить его нельзя."
+data_reset = "После создания резервной копии раздел data был создан заново, как при сбросе настроек, поэтому раздел data из этой копии восстановить нельзя."
 
 [update.standing]
 records_unread = "Не удалось прочитать записи об обновлении в /metadata"
@@ -309,6 +310,7 @@ dtbo = "Образ dtbo"
 vbmeta = "Образ vbmeta"
 whole_super = "Образ super"
 partition = "Образ раздела"
+system = "System image"
 
 [image.holds]
 kernel_and_recovery_ramdisk = "Содержит ядро и ramdisk рекавери"
@@ -411,6 +413,8 @@ unreadable_drive = "Не удалось прочитать файл. Прове�
 unreadable = "Не удалось прочитать файл."
 changed_sent = "Файл изменился во время отправки. Отправьте его снова."
 changed_read = "Файл изменился во время чтения. Выберите его снова."
+transfer_sd = "Couldn't read the package. Check the SD card and try again."
+unreadable_sd = "Couldn't read the file. Check the SD card and try again."
 
 [wlan]
 turn_on_note = "Если включено, обновления системы и новые версии Skyward можно скачивать по Wi-Fi."
@@ -655,6 +659,8 @@ download_and_update = "Скачать и обновить"
 from_github = "Новая версия скачивается с GitHub и записывается в разделы recovery после проверки SHA-256. Система и данные пользователя не затрагиваются."
 both_slots = "Новая версия записывается в раздел recovery слота, который загрузится следующим, а также в раздел recovery другого слота, если в нём установлен Skyward."
 reboot_to_use = "После обновления перезагрузитесь в рекавери, чтобы использовать новую версию."
+in_plain = "Skyward {version} was written to the recovery partition."
+partly_plain = "Only part of the recovery partition was written; restarting to recovery may not start Skyward. Update again before restarting."
 
 [settings]
 light_mode = "Светлый режим"
@@ -757,6 +763,7 @@ verify_signatures = "Проверять подписи zip"
 verify_signatures_note = "Если включено, устанавливаются только zip, подписанные официальными ключами этого телефона."
 flash_skyward_again = "Прошивать Skyward заново"
 flash_skyward_again_note = "Если включено, Skyward заново записывается в разделы recovery, которые перезаписало обновление системы или прошиваемый zip."
+what_a_only = "Installs flashable zips and system images, and flashes kernel, recovery_ramdisk, system and vbmeta partition images. Only folders and .zip, .img files are listed."
 
 [install.title]
 from_computer = "Установка с компьютера"
@@ -766,10 +773,12 @@ from_files = "Установка из «Проводника»"
 system_update = "Установка обновления системы"
 security_update = "Установка обновления безопасности"
 rescue = "Режим спасения"
+from_sd_card = "Install from an SD card"
 
 [place]
 storage = "Внутренняя память"
 usb_drive = "USB-накопитель"
+sd_card = "SD card"
 
 [installing]
 update_writing = "Шаг 1 из 3: запись новой системы {p}%"
@@ -838,6 +847,10 @@ data_made_anew = "Раздел data будет создан заново при 
 more_commands = "С компьютера можно отправлять новые команды."
 reason = "Причина"
 package = "Пакет"
+reflashed_plain = "Skyward was written back into the recovery partition."
+keep_sd_card = "Don't remove the SD card until the file is read."
+cancel_keep_sd_card = "Don't remove the SD card until the file is read. Going back cancels the install."
+until_keep_sd_card = "Don't remove the SD card or turn off the phone until the install finishes."
 
 [installing.confirm]
 wipe_needed = "Нужно очистить все данные"
@@ -874,6 +887,7 @@ flashing = "Прошивка {partition}"
 keep_cable = "Не отключайте кабель до завершения прошивки."
 keep_power = "Не выключайте телефон до завершения прошивки."
 keep_usb_drive = "Не извлекайте USB-накопитель до завершения прошивки."
+keep_sd_card = "Don't remove the SD card until flashing finishes."
 
 [installed]
 choose_another = "Выбрать другой файл"
@@ -893,6 +907,7 @@ second_system = "Система {name} установлена как втора�
 cancelled = "Отменено"
 cant_install = "Нельзя установить"
 failed = "Ошибка установки"
+flashed_plain = "Flashed to the {partition} partition."
 
 [installed.damage]
 system_send = "Текущая система частично перезаписана, поэтому после перезагрузки ни одна система не запустится. Отправьте полный пакет OTA снова и перезагрузитесь после его установки."
@@ -926,6 +941,9 @@ frees_note = "В группе «Освобождение места» нет л�
 wiped_size = "Очищено {size}"
 keep_backups = "Оставить резервные копии"
 note = "Чтобы очистить данные приложений или кэш приложений, сначала нужно расшифровать раздел data. Очищенное восстановить нельзя."
+all = "Все данные"
+everything = "Всё содержимое"
+stays = "Система и установленные обновления остаются. После этого телефон нужно будет настроить заново."
 
 [wipe.chosen]
 one = "Выбран {n} пункт, {size}"
@@ -1020,6 +1038,7 @@ compress_note = "Меньше размер, дольше создание"
 verify = "Проверка по завершении"
 verify_note = "Проверяет целостность файлов резервной копии"
 note = "Резервные копии сохраняются в папке Skyward/backups и называются по времени начала."
+boot_holds_a_only = "kernel and recovery_ramdisk"
 
 [backup.naming]
 title = "Имя и заметка"
@@ -1539,6 +1558,7 @@ installing = "Идёт установка. Дождитесь завершени
 flashing = "Идёт прошивка. Дождитесь завершения"
 wiping = "Идёт очистка. Дождитесь завершения"
 reading = "Идёт чтение файла. Повторите попытку чуть позже"
+unsaved = "Изменения не сохранены. Вернитесь назад ещё раз, чтобы отменить их"
 
 [license]
 terms_title = "Лицензия"
@@ -1648,3 +1668,15 @@ none = "Здесь нечего устанавливать"
 no_usb_drive = "Нет USB-накопителя"
 connect_usb_drive = "Подключите USB-накопитель через OTG, чтобы увидеть здесь его файлы."
 usb_drive_format = "Используйте USB-накопитель, отформатированный в FAT32 или exFAT. {why}"
+
+[sd_card]
+wanted = "Insert an SD card"
+unreadable = "This SD card can't be read"
+choose = "Choose a package on the SD card"
+unreadable_format = "This SD card can't be read: {why}"
+
+[disable_fbe]
+title = "Disable forced data encryption"
+description = "Remove the fileencryption / forceencrypt flags from the vendor fstab so the data partition is no longer forcibly encrypted."
+note = "Takes effect after restarting into the system."
+slide = "Slide to disable forced encryption"

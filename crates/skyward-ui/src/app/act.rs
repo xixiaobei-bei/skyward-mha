@@ -902,7 +902,7 @@ impl App {
                         (Place::Storage, _) if s.data == Data::Erased => DATA_ERASED,
                         (Place::Storage, _) => DECRYPT_FIRST,
                         (Place::UsbDrive, Some(UsbDrive::Unreadable(_))) => USB_DRIVE_UNREADABLE,
-                        (Place::UsbDrive, _) => USB_DRIVE_WANTED,
+                        (Place::UsbDrive | Place::SdCard, _) => USB_DRIVE_WANTED,
                     })
                 };
                 let (name, note) = (s.backup_name.clone(), s.backup_note.clone());
