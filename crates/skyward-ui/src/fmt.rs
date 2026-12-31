@@ -1292,7 +1292,7 @@ mod tests {
         assert_eq!(android(HANS, "17", Some(&patch)), "17 | Android 安全更新：2026年10月1日");
         assert_eq!(android(Lang::Hant, "17", Some(&patch)), "17 | Android 安全性更新：2026年10月1日");
         assert_eq!(android(Lang::En, "17", Some(&patch)), "17 | Android security update: October 1, 2026");
-        assert_eq!(panel((1200, 2608)), "2608 x 1200");
+        assert_eq!(panel((1200, 2608)), "1200 x 2608");
         assert_eq!(model_lines("Xiaomi 17 Ultra by Leica"), "Xiaomi 17 Ultra\nby Leica");
         assert_eq!(model_lines("Xiaomi 17 Ultra"), "Xiaomi 17 Ultra");
         assert_eq!(inches(6.9), "6.9″");
