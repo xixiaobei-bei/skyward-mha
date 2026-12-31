@@ -291,7 +291,7 @@ fn main() -> Result<()> {
         Cmd::Update => update(),
         #[cfg(target_os = "android")]
         Cmd::Merge => {
-            let slot = booted_slot()?;
+            let slot = booted_slot()?.context("not an A/B device")?;
             let start = skyward_vab::standing(slot)? == skyward_vab::Standing::Waiting;
             let end = merge::run(slot, start, &mut |m| println!("{m:?}"))?;
             println!("ended {end:?}");
@@ -483,7 +483,7 @@ fn main() -> Result<()> {
             // keys are read from the partitions again, as it read them;
             // where they do not show, it started none.
             let mut programs = cfg.services.clone();
-            match keys::found(booted_slot()?, secure::libraries()?.as_deref()).map(|found| found.steps) {
+            match keys::found(booted_slot()?, secure::libraries()?.as_deref()).and_then(|found| found.steps) {
                 Ok(steps) => programs.extend(keys::programs(&steps)),
                 Err(e) => eprintln!("the programs of the phone's keys are not known: {e:#}"),
             }

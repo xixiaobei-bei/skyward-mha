@@ -183,11 +183,14 @@ impl FfHaptics {
 /// trying out a motor.
 pub fn probe(cfg: &skyward_config::Haptics, position: f32, ticks: bool) -> Result<()> {
     let mut haptics = Haptics::open(cfg)?;
-    let strength = haptics.strength_at(position, ticks);
     let (what, scene) = if ticks {
         ("ticks", HapticScene::ScreenOff)
     } else {
         ("click", HapticScene::Click)
+    };
+    let strength = match &haptics {
+        Haptics::Ff(h) => h.strength_at(position, ticks),
+        Haptics::Led(_) => 1.0,
     };
     let length = haptics.play(scene, position)?;
     // Once it has played out, what played goes with the device as the
