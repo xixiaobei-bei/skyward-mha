@@ -10,7 +10,7 @@
 //! question back: the port is held back at the start until that is past.
 
 use crate::{kmsg, prop, set_prop, wait_prop};
-use anyhow::{ensure, Context, Result};
+use anyhow::{Context, Result};
 use std::collections::BTreeSet;
 use std::io::ErrorKind;
 use std::path::Path;
@@ -61,7 +61,10 @@ pub fn set(config: &str, timeout: Duration) -> Result<()> {
     if config == "none" {
         let start = Instant::now();
         while !matches!(prop("init.svc.adbd").as_deref(), None | Some("stopped")) {
-            ensure!(start.elapsed() < timeout, "adbd still runs {} ms after the port went to none", timeout.as_millis());
+            if start.elapsed() >= timeout {
+                kmsg(&format!("adbd still runs {} ms after the port went to none", timeout.as_millis()))?;
+                break;
+            }
             thread::sleep(Duration::from_millis(10));
         }
     }
