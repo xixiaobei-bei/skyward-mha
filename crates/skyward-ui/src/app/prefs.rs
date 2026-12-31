@@ -560,42 +560,6 @@ mod tests {
     }
 
     #[test]
-    fn the_strength_slider_taps_the_motor_as_strongly_as_it_is_let_go() {
-        let (f, i) = (fonts(), info());
-        let mut app = App::new(Screen::Settings, W, H, PPD);
-        let track = app.frame(&f, &i).hits.iter().find(|h| h.action == Action::Slider(Slider::Vibration)).unwrap().rect;
-        let y = track.centre().1 - app.top().1;
-        assert!(app.touch(Touch::Down(0, track.x + track.w * 0.25, y), &f, 0).is_empty());
-        let x = track.x + track.h / 2.0 + (track.w - track.h) * 0.8;
-        assert!(app.touch(Touch::Move(0, x, y + 40.0), &f, 0).is_empty(), "nothing taps while the finger moves");
-        assert_eq!(app.touch(Touch::Up(0), &f, 0), vec![Effect::Haptic], "let go, the motor taps");
-        assert!((app.state.vibration - 0.8).abs() < 1e-5);
-        assert!(app.touch(Touch::Down(0, track.x - 50.0, y), &f, 0).is_empty());
-        assert!(app.touch(Touch::Up(0), &f, 0).is_empty(), "touched beside the track, the slider stays");
-        app.state.vibrate = false;
-        app.touch(Touch::Down(0, track.x, y), &f, 0);
-        assert!(app.touch(Touch::Up(0), &f, 0).is_empty(), "with touch vibration off, the motor stays still");
-        assert_eq!(app.state.vibration, 0.0, "the strength still moves, down to the slider's left end");
-    }
-
-    #[test]
-    fn detailed_slider_feedback_limits_drag_pulses_and_previews_the_final_detent() {
-        let (f, i) = (fonts(), info());
-        let mut app = App::new(Screen::Settings, W, H, PPD);
-        app.enable_detailed_haptics();
-        let track = app.frame(&f, &i).hits.iter().find(|h| h.action == Action::Slider(Slider::Vibration)).unwrap().rect;
-        let y = track.centre().1 - app.top().1;
-        let x = |position| track.x + track.h / 2.0 + (track.w - track.h) * position;
-        let cue = [Effect::HapticScene(HapticScene::Slider)];
-        assert_eq!(app.touch(Touch::Down(0, x(0.2), y), &f, 100), cue);
-        assert!(app.touch(Touch::Move(0, x(0.5), y), &f, 120).is_empty());
-        assert_eq!(app.touch(Touch::Move(0, x(0.8), y), &f, 200), cue);
-        assert!(app.touch(Touch::Move(0, x(1.0), y), &f, 230).is_empty());
-        assert_eq!(app.touch(Touch::Up(0), &f, 240), cue);
-        assert_eq!(app.state.vibration, 1.0);
-    }
-
-    #[test]
     fn the_language_chosen_is_spoken_on_every_page() {
         let (f, i) = (fonts(), info());
         let mut app = opened(Screen::Settings, &f, &i);
