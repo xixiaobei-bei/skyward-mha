@@ -118,9 +118,11 @@ impl Panel {
     fn resync(&mut self) -> io::Result<()> {
         let count = self.slots.count();
         let current = self.dev.get_abs_state()?[usize::from(AbsoluteAxisCode::ABS_MT_SLOT.0)].value as usize;
-        let contacts = slot_values(&self.dev, AbsoluteAxisCode::ABS_MT_TRACKING_ID, count)?;
-        let xs = slot_values(&self.dev, AbsoluteAxisCode::ABS_MT_POSITION_X, count)?;
-        let ys = slot_values(&self.dev, AbsoluteAxisCode::ABS_MT_POSITION_Y, count)?;
+        // Older kernels reject reading every slot with one EVIOCGABS ioctl;
+        // start with no contacts and let the incoming reports fill them in.
+        let contacts = slot_values(&self.dev, AbsoluteAxisCode::ABS_MT_TRACKING_ID, count).unwrap_or_else(|_| vec![-1; count]);
+        let xs = slot_values(&self.dev, AbsoluteAxisCode::ABS_MT_POSITION_X, count).unwrap_or_else(|_| vec![0; count]);
+        let ys = slot_values(&self.dev, AbsoluteAxisCode::ABS_MT_POSITION_Y, count).unwrap_or_else(|_| vec![0; count]);
         self.slots.restore(current, &contacts, &xs, &ys);
         Ok(())
     }
