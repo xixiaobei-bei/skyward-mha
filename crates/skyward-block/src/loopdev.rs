@@ -73,6 +73,9 @@ mod android {
 
     const GET_FREE: u32 = 0x4C82;
     const CONFIGURE: u32 = 0x4C0A;
+    const SET_FD: u32 = 0x4C00;
+    const SET_STATUS64: u32 = 0x4C04;
+    const CLEAR_FD: u32 = 0x4C01;
 
     /// The device only ever reads. It stays pointed at the file until the
     /// recovery ends, which is as long as anything mounted from it lasts.
@@ -126,8 +129,21 @@ mod android {
         config.info.offset = offset;
         config.info.size_limit = length;
         config.info.flags = READ_ONLY;
-        if unsafe { libc::ioctl(device.as_raw_fd(), CONFIGURE as libc::Ioctl, &mut config) } < 0 {
-            return Err(std::io::Error::last_os_error()).with_context(|| format!("point {} at {}", path.display(), file.display()));
+        let configured = unsafe { libc::ioctl(device.as_raw_fd(), CONFIGURE as libc::Ioctl, &mut config) };
+        if configured < 0 {
+            let err = std::io::Error::last_os_error();
+            // Kernels before 5.8 (including Mate 9's 4.9) do not have
+            // LOOP_CONFIGURE; set the backing file and status separately.
+            if err.raw_os_error() != Some(libc::EINVAL) {
+                return Err(err).with_context(|| format!("point {} at {}", path.display(), file.display()));
+            }
+            unsafe { libc::ioctl(device.as_raw_fd(), CLEAR_FD as libc::Ioctl, 0) };
+            if unsafe { libc::ioctl(device.as_raw_fd(), SET_FD as libc::Ioctl, backing.as_raw_fd()) } < 0 {
+                return Err(std::io::Error::last_os_error()).with_context(|| format!("bind {} to {}", path.display(), file.display()));
+            }
+            if unsafe { libc::ioctl(device.as_raw_fd(), SET_STATUS64 as libc::Ioctl, &mut config.info) } < 0 {
+                return Err(std::io::Error::last_os_error()).with_context(|| format!("point {} at {}", path.display(), file.display()));
+            }
         }
         Ok(path)
     }
