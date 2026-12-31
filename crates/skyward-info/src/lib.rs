@@ -432,7 +432,17 @@ pub fn installed_props(slot: Slot) -> Result<HashMap<String, String>> {
     let base = |m: &skyward_vab::Mounted| -> String {
         m.partition.strip_suffix(slot.suffix()).expect("mounted partitions carry the slot suffix").to_string()
     };
-    let mut parts = skyward_vab::mounted_partitions(slot)?;
+    let parts = skyward_vab::mounted_partitions(slot)?;
+    props_of(parts, base)
+}
+
+/// The installed system's build properties on a phone with one slot.
+pub fn installed_props_legacy() -> Result<HashMap<String, String>> {
+    let parts = skyward_vab::mounted_partitions_legacy()?;
+    props_of(parts, |m| m.partition.clone())
+}
+
+fn props_of(mut parts: Vec<skyward_vab::Mounted>, base: impl Fn(&skyward_vab::Mounted) -> String) -> Result<HashMap<String, String>> {
     parts.sort_by_key(|m| PROP_ORDER.iter().position(|b| *b == base(m)).unwrap_or(PROP_ORDER.len()));
     let mut props: HashMap<String, String> = skyward_sys::props(BOOT_PROPS).into_iter().collect();
     for m in &parts {
