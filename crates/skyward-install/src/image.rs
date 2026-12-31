@@ -108,14 +108,15 @@ impl ImageKind {
     /// without one it needs boot's.
     fn partitions(self) -> &'static [&'static str] {
         match self {
-            ImageKind::Boot { kernel: true, ramdisk: Ramdisk::Recovery } => &["recovery", "boot"],
-            ImageKind::Boot { kernel: false, ramdisk: Ramdisk::Recovery } => &["recovery"],
-            ImageKind::Boot { kernel: true, .. } => &["boot"],
+            ImageKind::Boot { kernel: true, ramdisk: Ramdisk::Recovery } => &["recovery", "boot", "recovery_ramdisk", "kernel"],
+            ImageKind::Boot { kernel: false, ramdisk: Ramdisk::Recovery } => &["recovery", "recovery_ramdisk"],
+            ImageKind::Boot { kernel: true, .. } => &["boot", "kernel"],
             ImageKind::Boot { kernel: false, .. } => &["init_boot"],
             ImageKind::VendorBoot => &["vendor_boot"],
             ImageKind::Dtbo => &["dtbo"],
             ImageKind::Vbmeta => &["vbmeta", "vbmeta_system", "vbmeta_vendor"],
-            ImageKind::Super | ImageKind::Filesystem(_) | ImageKind::Other => &[],
+            ImageKind::Filesystem(_) => &["system"],
+            ImageKind::Super | ImageKind::Other => &[],
         }
     }
 }
@@ -418,6 +419,9 @@ pub fn device(dir: &Path, name: &str, slot: Slot) -> PathBuf {
 pub enum Place {
     /// One of a pair, a partition in each slot.
     Slotted,
+    /// A partition the phone has once without a slot suffix, such as
+    /// `system` or `kernel` on an A-only phone.
+    Unslotted,
     /// A partition the phone has once: super.
     Single,
     /// A logical partition in super, of the slot the phone runs from.
@@ -502,6 +506,8 @@ pub fn targets(kind: ImageKind, named: Option<&str>, dir: &Path, logical: &[Stri
             for name in kind.partitions() {
                 if slotted(name)? {
                     found.push(Target { name: name.to_string(), place: Place::Slotted, likely: true });
+                } else if dir.join(name).try_exists().with_context(|| format!("look for {name}"))? {
+                    found.push(Target { name: name.to_string(), place: Place::Unslotted, likely: true });
                 }
             }
             if let Some(first) = named.and_then(|named| found.iter().position(|t| t.name == named)) {
@@ -520,6 +526,15 @@ pub fn targets(kind: ImageKind, named: Option<&str>, dir: &Path, logical: &[Stri
                     found.push(Target { name: named.to_string(), place: Place::Slotted, likely: true });
                 } else if logical.iter().any(|name| name == named) {
                     found.push(Target { name: named.to_string(), place: Place::Logical, likely: true });
+                } else if dir.join(named).try_exists().with_context(|| format!("look for {named}"))? {
+                    found.push(Target { name: named.to_string(), place: Place::Unslotted, likely: true });
+                }
+            }
+            if matches!(kind, ImageKind::Filesystem(_)) {
+                for name in kind.partitions() {
+                    if !found.iter().any(|t| t.name == *name) && dir.join(name).try_exists().with_context(|| format!("look for {name}"))? {
+                        found.push(Target { name: name.to_string(), place: Place::Unslotted, likely: true });
+                    }
                 }
             }
             if kind == ImageKind::Other && named.is_none() {
@@ -543,7 +558,7 @@ pub fn candidates(targets: Vec<Target>, needs: u64, dir: &Path, held: impl Fn(&P
     let offered = |target: Target| -> Result<Candidate> {
         let capacity = match target.place {
             Place::Slotted => held(&device(dir, &target.name, Slot::A))?.min(held(&device(dir, &target.name, Slot::B))?),
-            Place::Single => held(&dir.join(&target.name))?,
+            Place::Single | Place::Unslotted => held(&dir.join(&target.name))?,
             Place::Logical => rooms.iter().find(|(name, _)| *name == target.name).with_context(|| format!("super lists no {}", target.name))?.1,
         };
         Ok(Candidate { target, capacity, fits: needs <= capacity })

@@ -818,6 +818,9 @@ pub fn partition_role(l: Lang, partition: &FlashTarget) -> &'static str {
     l.pick(match (partition.place, partition.name.as_str()) {
         (FlashPlace::Logical, _) => role::LOGICAL,
         (FlashPlace::Single, _) => role::WHOLE_SUPER,
+        (FlashPlace::Unslotted, "kernel") => role::BOOT,
+        (FlashPlace::Unslotted, "recovery_ramdisk") => role::RECOVERY,
+        (FlashPlace::Unslotted, _) => role::PARTITION,
         (FlashPlace::Slotted, "boot") => role::BOOT,
         (FlashPlace::Slotted, "init_boot") => role::INIT_BOOT,
         (FlashPlace::Slotted, "recovery") => role::RECOVERY,
@@ -836,7 +839,7 @@ pub fn partition_room(l: Lang, partition: &FlashCandidate) -> String {
     let size = bytes(partition.capacity);
     match partition.target.place {
         FlashPlace::Logical => texts::flash::up_to(l, &size),
-        FlashPlace::Slotted | FlashPlace::Single => size,
+        FlashPlace::Slotted | FlashPlace::Single | FlashPlace::Unslotted => size,
     }
 }
 
@@ -844,7 +847,7 @@ pub fn partition_room(l: Lang, partition: &FlashCandidate) -> String {
 pub fn partition_short(l: Lang, partition: &FlashTarget) -> &'static str {
     l.pick(match partition.place {
         FlashPlace::Logical => texts::flash::NO_ROOM,
-        FlashPlace::Slotted | FlashPlace::Single => texts::flash::TOO_SMALL,
+        FlashPlace::Slotted | FlashPlace::Single | FlashPlace::Unslotted => texts::flash::TOO_SMALL,
     })
 }
 

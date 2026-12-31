@@ -1233,7 +1233,7 @@ fn installing_on(cx: &Ctx, mut c: Canvas) -> (Canvas, Vec<Hit>, Option<Rows>, f3
                             let title = pick_title(l, Pick::Current, i.slot);
                             widgets::list(&mut c, t, f, y, &[Row::new(&title).trail(Trail::Check(true))]).bottom
                         }
-                        FlashPlace::Single => parts.bottom,
+                        FlashPlace::Single | FlashPlace::Unslotted => parts.bottom,
                     };
                     let (label, danger) = confirm_label(Confirm::Flash, cx.state);
                     let track = widgets::confirm(&mut c, t, f, bottom + t.m.dp(28.0), label, danger, s.confirm);

@@ -653,8 +653,9 @@ fn reflash(ctx: &Context, kept: &Kept, next: Result<Slot>) {
 
 fn remount_metadata() -> Result<()> {
     let metadata = Path::new(METADATA);
-    if !skyward_block::mount::is_mount_point(metadata)? {
-        skyward_block::mount::mount_ro(&Path::new(skyward_block::BY_NAME).join("metadata"), metadata)?;
+    let device = Path::new(skyward_block::BY_NAME).join("metadata");
+    if device.exists() && !skyward_block::mount::is_mount_point(metadata)? {
+        skyward_block::mount::mount_ro(&device, metadata)?;
     }
     Ok(())
 }
@@ -820,12 +821,16 @@ fn flash_image(ctx: &mut Context, image: &Image, file_name: Option<&str>) -> Res
         }
     }
     let dir = Path::new(skyward_block::BY_NAME);
-    let slot = skyward_vab::current_slot()?.context("not an A/B phone")?;
-    // A super that does not read lists no partition to write into.
-    let rooms = skyward_vab::slot_rooms(slot).unwrap_or_else(|e| {
-        let _ = kmsg(&format!("install: super lists no logical partitions: {e:#}"));
-        Vec::new()
-    });
+    let slot = skyward_vab::current_slot()?;
+    // A super that does not read lists no partition to write into. A-only
+    // phones have neither slots nor super.
+    let rooms = match slot {
+        Some(slot) => skyward_vab::slot_rooms(slot).unwrap_or_else(|e| {
+            let _ = kmsg(&format!("install: super lists no logical partitions: {e:#}"));
+            Vec::new()
+        }),
+        None => Vec::new(),
+    };
     let logical: Vec<String> = rooms.iter().map(|(name, _)| name.clone()).collect();
     let all = image::targets(image.kind, file_name.map(image::named), dir, &logical)?;
     let state = skyward_vab::snapshot_state()?;
@@ -858,6 +863,12 @@ fn flash_image(ctx: &mut Context, image: &Image, file_name: Option<&str>) -> Res
             let devices: Vec<_> = slots.iter().map(|&slot| image::device(dir, &partition, slot)).collect();
             write_unmounted(ctx, &mut file, layout, &devices)?;
         }
+        Place::Unslotted => {
+            ensure!(slots.is_empty(), "{partition} is in no slot, and was sent to {slots:?}");
+            let device = dir.join(&partition);
+            detach_once(ctx)?;
+            write_image(ctx, &mut file, layout, &[device], false)?;
+        }
         Place::Single => {
             ensure!(slots.is_empty(), "{partition} is in no slot, and was sent to {slots:?}");
             let device = dir.join(&partition);
@@ -866,6 +877,7 @@ fn flash_image(ctx: &mut Context, image: &Image, file_name: Option<&str>) -> Res
             write_image(ctx, &mut file, layout, &[device], false)?;
         }
         Place::Logical => {
+            let slot = slot.context("not an A/B phone")?;
             ensure!(slots == [slot], "{partition} is a logical partition of slot {slot:?}, and was sent to {slots:?}");
             skyward_vab::can_remake(slot, &partition, layout.size)?;
             detach_once(ctx)?;
@@ -965,16 +977,21 @@ fn run_script(ctx: &mut Context, size: u64) -> Result<Done> {
             Ok(other) => bail!("a script waiting to be agreed to was told {other:?}"),
         }
     }
-    let slot = skyward_vab::current_slot()?.context("not an A/B phone")?;
+    let slot = skyward_vab::current_slot()?;
     extract_script()?;
     shell_at_sbin()?;
-    let kept = hold(ctx, slot)?;
-    installed_boot_set()?;
+    let kept = match slot {
+        Some(slot) => hold(ctx, slot)?,
+        None => None,
+    };
+    if slot.is_some() {
+        installed_boot_set()?;
+    }
     detach_once(ctx)?;
     // While an update is in flight, the slot's partitions in super are its
-    // and stay unmapped.
+    // and stay unmapped. A-only phones have no super or slots to map.
     let mapped = match skyward_vab::snapshot_state()? {
-        SnapshotState::None => skyward_vab::map_slot(slot)?,
+        SnapshotState::None => slot.map(skyward_vab::map_slot).transpose()?.unwrap_or_default(),
         state => {
             let _ = kmsg(&format!("install: the slot's partitions stay unmapped while an update is in flight ({state:?})"));
             SlotMaps::default()
