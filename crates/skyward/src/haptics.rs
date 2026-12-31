@@ -41,7 +41,7 @@ const TICKS_REST: Duration = Duration::from_millis(40);
 /// playing after its samples have run out, even when told to stop, until
 /// the click is taken away. So each click is loaded as it is played, at the
 /// strength the slider gives, and taken away once it has played out.
-pub struct Haptics {
+pub struct FfHaptics {
     dev: File,
     click: Click,
     ticks: Click,
@@ -75,11 +75,11 @@ impl Click {
     }
 }
 
-impl Haptics {
+impl FfHaptics {
     /// The force-feedback device and the configured click. Loading a click
     /// fills the driver's queue with what it plays, so the click is loaded
     /// only as it is played.
-    pub fn open(cfg: &skyward_config::Haptics) -> Result<Haptics> {
+    pub fn open(cfg: &skyward_config::Haptics) -> Result<FfHaptics> {
         let (dev, click, ticks, ram) = if let Some(profile) = &cfg.cirrus {
             let (path, dev) = cirrus_motor(&profile.firmware)?;
             let revision = path.file_name().and_then(|event| fs::read_to_string(Path::new("/sys/class/input").join(event).join("device/default/fw_rev")).ok());
@@ -105,7 +105,7 @@ impl Haptics {
             };
             (dev, click, Click::Samples { data: ticks(hz), rate: TICKS_RATE }, None)
         };
-        Ok(Haptics { dev, click, ticks, ram, strength: cfg.strength, scale_samples: cfg.scale_samples, playing: Arc::new(Mutex::new(None)), clicks: 0 })
+        Ok(FfHaptics { dev, click, ticks, ram, strength: cfg.strength, scale_samples: cfg.scale_samples, playing: Arc::new(Mutex::new(None)), clicks: 0 })
     }
 
     fn strength_at(&self, position: f32, ticks: bool) -> f32 {
@@ -359,4 +359,59 @@ fn erase(dev: &File, id: i16) -> io::Result<()> {
         return Err(io::Error::last_os_error());
     }
     Ok(())
+}
+
+/// The vibration motor as an LED-class device driven by activate/duration.
+/// Writing activate=1 starts it; the drv2605 kworker re-enables it shortly
+/// after a pulse, so wait for that before clearing brightness and activate
+/// together. This driver does not support amplitude control.
+struct LedHaptics {
+    dir: PathBuf,
+}
+
+impl LedHaptics {
+    fn open(dir: &str) -> Result<LedHaptics> {
+        let dir = PathBuf::from(dir);
+        for node in ["activate", "brightness", "duration"] {
+            ensure!(dir.join(node).is_file(), "{} is missing", dir.join(node).display());
+        }
+        Ok(LedHaptics { dir })
+    }
+
+    fn write(&self, node: &str, value: u32) -> Result<()> {
+        fs::write(self.dir.join(node), format!("{value}\n")).with_context(|| format!("write {}", self.dir.join(node).display()))
+    }
+
+    fn pulse(&self, ms: u64) -> Result<Duration> {
+        self.write("duration", ms as u32)?;
+        self.write("activate", 1)?;
+        std::thread::sleep(Duration::from_millis(60));
+        self.write("brightness", 0)?;
+        self.write("activate", 0)?;
+        Ok(Duration::from_millis(60))
+    }
+}
+
+/// The vibration motor, either through force-feedback events or through an
+/// LED-class vibrator node.
+pub enum Haptics {
+    Ff(FfHaptics),
+    Led(LedHaptics),
+}
+
+impl Haptics {
+    pub fn open(cfg: &skyward_config::Haptics) -> Result<Haptics> {
+        if let Some(dir) = &cfg.led {
+            eprintln!("haptics {dir}: clicks and ticks made with activate/duration");
+            return Ok(Haptics::Led(LedHaptics::open(dir)?));
+        }
+        Ok(Haptics::Ff(FfHaptics::open(cfg)?))
+    }
+
+    pub fn play(&mut self, scene: HapticScene, position: f32) -> Result<Duration> {
+        match self {
+            Haptics::Ff(h) => h.play(scene, position),
+            Haptics::Led(h) => h.pulse(if scene == HapticScene::ScreenOff { 14 } else { 18 }),
+        }
+    }
 }

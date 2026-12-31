@@ -238,6 +238,10 @@ pub struct Haptics {
     /// The file the driver says the motor's resonant frequency in, in
     /// tenths of a hertz whatever its label.
     pub resonance: Option<String>,
+    /// The LED-class vibrator directory on phones whose motor is driven
+    /// through activate/duration instead of force-feedback events.
+    #[serde(default)]
+    pub led: Option<String>,
     pub strength: Strength,
     /// Whether the strength goes into the samples made, each made that
     /// share of itself and played at the driver's full magnitude, on
@@ -625,8 +629,11 @@ impl DeviceConfig {
                         ensure!(i16::try_from(wave.index).is_ok() && wave.samples > 0, "[haptics.cirrus.ram] needs a valid RAM index and nonempty waveform");
                     }
                 }
+            } else if let Some(led) = &haptics.led {
+                ensure!(haptics.resonance.is_none() && haptics.click.is_none() && !haptics.scale_samples, "[haptics.led] cannot be combined with resonance, click or scale_samples");
+                ensure!(Path::new(led).is_absolute(), "[haptics] led: {led} is not an absolute path");
             } else {
-                let file = haptics.resonance.as_deref().context("[haptics] needs a resonance file without a Cirrus driver")?;
+                let file = haptics.resonance.as_deref().context("[haptics] needs a resonance file without a Cirrus driver or LED vibrator")?;
                 ensure!(from_the_top(Path::new(file)), "[haptics] resonance: {file} is not an absolute path");
             }
             let Strength { lightest, strongest } = haptics.strength;
