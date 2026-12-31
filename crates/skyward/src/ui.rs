@@ -186,9 +186,7 @@ fn power(target: Target) -> Result<()> {
     skyward_sys::power(match target {
         Target::System => Power::System,
         Target::Recovery => Power::Recovery,
-        Target::Fastboot => Power::Fastboot,
         Target::Bootloader => Power::Bootloader,
-        Target::Edl => Power::Edl,
         Target::PowerOff => Power::Off,
     })
 }
@@ -945,7 +943,7 @@ fn install_asked(programs: &[Service], app: &App, pending: Pending) -> Result<In
 fn rescue_target(target: &str) -> (Target, bool) {
     match target {
         "bootloader" => (Target::Bootloader, false),
-        "fastboot" => (Target::Fastboot, false),
+        "fastboot" => (Target::Bootloader, false),
         "recovery" => (Target::Recovery, false),
         "rescue" => (Target::Recovery, true),
         // As minadbd has it, anything else starts the system.
@@ -1043,7 +1041,7 @@ enum Incoming {
 /// where it asks to be, as when the keys left fastboot first, needs nothing.
 fn answer(request: Request, fastboot: bool) -> Vec<Effect> {
     match (request, fastboot) {
-        (Request::Fastboot, false) => vec![Effect::Reboot(Target::Fastboot)],
+        (Request::Fastboot, false) => vec![Effect::Reboot(Target::Bootloader)],
         (Request::Recovery, true) => vec![Effect::EnterRecovery],
         _ => Vec::new(),
     }

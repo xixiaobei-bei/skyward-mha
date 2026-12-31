@@ -135,7 +135,6 @@ pub fn confirm_label(which: Confirm, s: &State) -> (&'static str, bool) {
         },
         Confirm::DisableFbe => (texts::disable_fbe::SLIDE, true),
         Confirm::Reboot => (confirm::REBOOT, false),
-        Confirm::Edl => (confirm::ENTER_EDL, true),
         Confirm::Wipe => (confirm::WIPE, true),
         Confirm::Flash => (confirm::FLASH, true),
         Confirm::Backup => (confirm::BACK_UP, false),
@@ -168,12 +167,10 @@ pub const HOME_TITLE: &str = "Skyward";
 
 /// Where the phone can restart to, and what is said under the name of one
 /// that wants it.
-const REBOOT_TARGETS: [(Text, Option<Text>); 6] = [
+const REBOOT_TARGETS: [(Text, Option<Text>); 4] = [
     (texts::reboot::target::SYSTEM, None),
     (texts::reboot::target::RECOVERY, None),
-    (same("Fastboot"), Some(texts::reboot::target::FASTBOOT_NOTE)),
     (same("Bootloader"), None),
-    (same("EDL"), Some(texts::reboot::target::EDL_NOTE)),
     (texts::reboot::target::POWER_OFF, None),
 ];
 
@@ -851,11 +848,6 @@ pub fn reboot(cx: &Ctx) -> Frame {
         y = slots.bottom;
     }
     let which = crate::app::reboot_confirm(TARGETS[s.reboot]);
-    if which == Confirm::Edl {
-        use texts::reboot::edl;
-        let points = [l.pick(edl::SCREEN), l.pick(edl::COMPUTER), l.pick(edl::LEAVE)];
-        y = widgets::notes(&mut c, t, f, y + t.m.card_gap, l.pick(edl::ONCE_THERE), &points);
-    }
     let (label, danger) = confirm_label(which, cx.state);
     let track = widgets::confirm(&mut c, t, f, y + t.m.dp(28.0), label, danger, s.confirm);
     out.push(Hit { rect: track, action: Action::Confirm(which) });

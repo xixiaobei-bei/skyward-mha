@@ -755,7 +755,7 @@ mod tests {
         assert_eq!(app.state.brightness, brightness_at(0.75));
 
         let mut app = App::new(Screen::Reboot, W, H, PPD);
-        tap(&mut app, &f, &i, Action::RebootTarget(3));
+        tap(&mut app, &f, &i, Action::RebootTarget(2));
         let track = app.frame(&f, &i).hits.iter().find(|h| h.action == Action::Confirm(Confirm::Reboot)).unwrap().rect;
         let y = track.centre().1;
         app.touch(Touch::Down(0, track.x + track.h / 2.0, y), &f, 0);
@@ -775,7 +775,7 @@ mod tests {
         let mut app = opened(Screen::Reboot, &f, &i);
         app.touch(Touch::Down(0, 10.0, 1600.0), &f, 0);
         app.touch(Touch::Move(0, 90.0, 1605.0), &f, 8);
-        tap_with(&mut app, &f, &i, 1, Action::RebootTarget(3), 12);
+        tap_with(&mut app, &f, &i, 1, Action::RebootTarget(2), 12);
         assert_eq!(app.state.reboot, 0, "the row under the second finger is not chosen");
         assert!(matches!(app.drag, Drag::Edge { .. }));
         app.touch(Touch::Move(0, 320.0, 1610.0), &f, 16);

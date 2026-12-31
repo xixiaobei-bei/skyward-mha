@@ -259,7 +259,7 @@ fn main() -> Result<()> {
     for (name, dark) in [("06-reboot-edl-light", false), ("06-reboot-edl-dark", true)] {
         let mut app = opened(Screen::Reboot, w, h, ppd);
         app.state.dark = dark;
-        app.state.reboot = TARGETS.iter().position(|t| *t == Target::Edl).expect("the reboot page lists emergency download");
+        app.state.reboot = TARGETS.iter().position(|t| *t == Target::Bootloader).unwrap();
         let path = out.join(format!("{name}.png"));
         write_png(&path, &whole_page(&mut app, &fonts, &info))?;
         println!("wrote {}", path.display());

@@ -103,13 +103,6 @@ impl App {
             }
             Action::RebootTarget(i) => {
                 self.state.reboot = i;
-                // What emergency download does stands above its control,
-                // which the page eases on to where the screen cannot hold
-                // both under the choices.
-                let which = reboot_confirm(TARGETS[i]);
-                if which == Confirm::Edl {
-                    self.bring = Some((Action::Confirm(which), Some(now)));
-                }
                 self.refresh();
             }
             Action::WipeItem(item) => {
@@ -859,10 +852,7 @@ impl App {
     pub(super) fn confirmed(&mut self, which: Confirm, now: u64) -> Vec<Effect> {
         let (l, mut fx) = (self.state.lang, Vec::new());
         match which {
-            // Each of the reboot page's two controls restarts only to what
-            // the page showed with it: a knob slid while the choice moved
-            // between emergency download and the rest restarts nothing.
-            Confirm::Reboot | Confirm::Edl => {
+            Confirm::Reboot => {
                 let target = TARGETS[self.state.reboot];
                 if reboot_confirm(target) == which {
                     fx.push(Effect::Reboot(target));

@@ -234,9 +234,6 @@ pub enum Screen {
 pub enum Confirm {
     DisableFbe,
     Reboot,
-    /// Restart to emergency download, which the reboot page asks for apart
-    /// from every other place it restarts to.
-    Edl,
     Wipe,
     Flash,
     Backup,
