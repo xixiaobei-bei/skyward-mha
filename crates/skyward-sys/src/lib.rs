@@ -186,16 +186,9 @@ pub const RUN: &str = "/skyward/run";
 /// for as long as the phone stays in recovery.
 pub const LOG: &str = "/skyward/run/recovery.log";
 
-/// Where the recovery service also keeps its log when the phone has a
-/// persistent cache partition mounted, so the log survives a restart.
-pub const PERSISTENT_LOG: &str = "/cache/skyward-recovery.log";
-
 /// The file [`kmsg`] writes its lines to as well, once [`keep_log`] opened
 /// it.
 static KEPT: OnceLock<Mutex<File>> = OnceLock::new();
-
-/// The persistent copy of the same lines, when /cache is available.
-static KEPT_PERSIST: OnceLock<Mutex<File>> = OnceLock::new();
 
 /// Whether the file [`keep_log`] opened was there already, an earlier run
 /// of the recovery service having kept its log in it.
@@ -207,9 +200,6 @@ pub fn keep_log(path: &Path) -> Result<()> {
     let again = path.exists();
     let file = OpenOptions::new().create(true).append(true).open(path).with_context(|| format!("open {}", path.display()))?;
     KEPT.set(Mutex::new(file)).map_err(|_| anyhow!("the log is kept in a file already"))?;
-    if let Ok(persist) = OpenOptions::new().create(true).append(true).open(PERSISTENT_LOG) {
-        KEPT_PERSIST.set(Mutex::new(persist)).ok();
-    }
     RUNS_AGAIN.set(again).map_err(|_| anyhow!("the log is kept in a file already"))
 }
 
@@ -244,12 +234,6 @@ pub fn kmsg(text: &str) -> Result<()> {
         }
         None => Ok(()),
     };
-    if let (Some(persist), Ok(at)) = (KEPT_PERSIST.get(), since_boot()) {
-        let _ = writeln!(
-            persist.lock().expect("nothing panics while writing the log"),
-            "[{:>12.6}] {text}", at.as_secs_f64()
-        );
-    }
     let mut f = OpenOptions::new().write(true).open("/dev/kmsg")?;
     for record in written(text) {
         f.write_all(record.as_bytes())?;

@@ -806,37 +806,6 @@ fn adopt_installed_version(props: &std::collections::HashMap<String, String>) ->
     Ok(())
 }
 
-/// Mount the persistent cache partition so the recovery log can also be
-/// kept there, readable after a restart or from another recovery.
-#[cfg(target_os = "android")]
-fn mount_cache() -> Result<()> {
-    let at = Path::new("/cache");
-    if skyward_block::mount::is_mount_point(at)? {
-        return Ok(());
-    }
-    std::fs::create_dir_all(at).with_context(|| format!("make {}", at.display()))?;
-    let options: Vec<String> = ["noatime", "nosuid", "nodev"].iter().map(|s| s.to_string()).collect();
-    let mut last = None;
-    for name in ["/dev/block/bootdevice/by-name/cache", "/dev/block/by-name/cache", "/dev/block/sdd13"] {
-        let dev = Path::new(name);
-        if !dev.exists() {
-            continue;
-        }
-        for fs in ["ext4", "f2fs"] {
-            match skyward_block::mount::mount(dev, at, fs, &options) {
-                Ok(()) => return Ok(()),
-                Err(e) => last = Some(e),
-            }
-        }
-    }
-    Err(last.unwrap_or_else(|| anyhow::anyhow!("no cache device could be mounted")))
-}
-
-#[cfg(not(target_os = "android"))]
-fn mount_cache() -> Result<()> {
-    Ok(())
-}
-
 /// The recovery service. Its own folder is made and its log kept there from
 /// the start. The settings kept are read next, for whether adb and file
 /// transfer are on, and the port comes up with them before anything else,
@@ -853,9 +822,6 @@ fn recovery() -> Result<()> {
         std::fs::create_dir_all(skyward_sys::RUN).with_context(|| format!("make {}", skyward_sys::RUN))?;
         std::fs::set_permissions(skyward_sys::RUN, std::fs::Permissions::from_mode(0o755))
             .with_context(|| format!("open {} to the recovery's other users", skyward_sys::RUN))?;
-        if let Err(e) = mount_cache() {
-            skyward_sys::kmsg(&format!("cache not mounted for the persistent log: {e:#}"))?;
-        }
         skyward_sys::keep_log(Path::new(skyward_sys::LOG))?;
         // adb is on unless its switch was turned off: with no settings kept,
         // or none that can be read, a computer can still look into the
