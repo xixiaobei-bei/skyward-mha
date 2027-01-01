@@ -13,6 +13,16 @@ use std::process::{Child, Command, ExitStatus, Stdio};
 /// ramdisk has /sbin/sh (busybox) but no /system/bin/sh.
 const SHELLS: &[&str] = &["/system/bin/sh", "/sbin/sh", "/bin/sh"];
 
+/// A pipe whose write end only the shell holds. When it exits the write end
+/// closes and the read end wakes, without pidfd_open (absent before Linux 5.3).
+fn exit_pipe() -> io::Result<(OwnedFd, OwnedFd)> {
+    let mut fds = [0 as libc::c_int; 2];
+    if unsafe { libc::pipe2(fds.as_mut_ptr(), libc::O_CLOEXEC) } < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(unsafe { (OwnedFd::from_raw_fd(fds[0]), OwnedFd::from_raw_fd(fds[1])) })
+}
+
 /// How long a write waits for the shell to make room for what was typed.
 const WRITE_TIMEOUT_MS: i32 = 1000;
 
@@ -63,9 +73,16 @@ impl Shell {
             .stdin(Stdio::from(slave.try_clone().context("share the terminal")?))
             .stdout(Stdio::from(slave.try_clone().context("share the terminal")?))
             .stderr(Stdio::from(slave));
+        let (exit_read, exit_write) = exit_pipe().context("make the shell's exit pipe")?;
+        let write_fd = exit_write.as_raw_fd();
         unsafe {
-            command.pre_exec(|| {
+            command.pre_exec(move || {
                 if libc::setsid() < 0 || libc::ioctl(0, libc::TIOCSCTTY as _, 0) < 0 {
+                    return Err(io::Error::last_os_error());
+                }
+                // Move the write end onto fd 3 so it survives exec (the
+                // original has CLOEXEC).
+                if libc::dup2(write_fd, 3) < 0 {
                     return Err(io::Error::last_os_error());
                 }
                 libc::umask(0o022);
@@ -73,12 +90,8 @@ impl Shell {
             });
         }
         let child = command.spawn().with_context(|| format!("start {shell}"))?;
-        let ended = unsafe { libc::syscall(libc::SYS_pidfd_open, child.id() as libc::pid_t, 0) };
-        if ended < 0 {
-            return Err(io::Error::last_os_error()).context("watch the shell");
-        }
-        let ended = unsafe { OwnedFd::from_raw_fd(ended as RawFd) };
-        Ok(Shell { master: File::from(master), child, ended })
+        drop(exit_write); // only the shell holds the write end now
+        Ok(Shell { master: File::from(master), child, ended: exit_read })
     }
 
     /// What to wait on: the shell writing, and the shell ending.
