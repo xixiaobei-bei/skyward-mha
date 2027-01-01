@@ -494,6 +494,7 @@ impl State {
             Screen::Files => &self.files,
             Screen::Choose(Place::Storage) => &self.storage,
             Screen::Choose(Place::UsbDrive) => &self.drive,
+            Screen::Choose(Place::SdCard) => &self.sd,
             other => unreachable!("{other:?} lists no folder"),
         }
     }
@@ -503,6 +504,7 @@ impl State {
             Screen::Files => &mut self.files,
             Screen::Choose(Place::Storage) => &mut self.storage,
             Screen::Choose(Place::UsbDrive) => &mut self.drive,
+            Screen::Choose(Place::SdCard) => &mut self.sd,
             other => unreachable!("{other:?} lists no folder"),
         }
     }
