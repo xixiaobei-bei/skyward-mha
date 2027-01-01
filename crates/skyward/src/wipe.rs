@@ -176,7 +176,7 @@ fn failed(step: Step) -> impl FnOnce(anyhow::Error) -> Stop {
 pub struct Plan {
     data: Entry,
     cache: Option<Entry>,
-    metadata: Entry,
+    metadata: Option<Entry>,
     /// The filesystem each partition is made afresh as, where the system
     /// asked for one.
     reformat: Option<String>,
@@ -194,10 +194,16 @@ pub fn factory_reset(reformat: Option<String>) -> Result<Plan, Stop> {
             return Ok(Err(Refusal::Update(hold)));
         }
         let data = first(DATA)?;
-        if !skyward_crypto::encryption::made_afresh(&data) && reformat.is_none() {
-            return Ok(Err(Refusal::NotRebuilt));
-        }
-        Ok(Ok(Plan { data, cache: cache()?, metadata: first(METADATA)?, reformat }))
+        // Some phones (Huawei Mate 9 / Kirin, FBE) do not mark /data
+        // "formattable" in their fstab, so the system will not recreate an
+        // emptied data partition on boot. Make it afresh here instead.
+        let reformat = match reformat {
+            Some(fs) => Some(fs),
+            None if !skyward_crypto::encryption::made_afresh(&data) => Some(data.filesystem.clone()),
+            None => None,
+        };
+        // Mate 9 has no /metadata partition; treat it as absent.
+        Ok(Ok(Plan { data, cache: cache()?, metadata: first(METADATA).ok(), reformat }))
     })();
     match plan {
         Ok(Ok(plan)) => Ok(plan),
@@ -260,8 +266,10 @@ impl Plan {
             tell(Event::At(Step::Cache));
             remake_cache(cache, &made_as(cache)).map_err(failed(Step::Cache))?;
         }
-        tell(Event::At(Step::Metadata));
-        remake(&self.metadata, &made_as(&self.metadata)).map_err(failed(Step::Metadata))?;
+        if let Some(metadata) = &self.metadata {
+            tell(Event::At(Step::Metadata));
+            remake(metadata, &made_as(metadata)).map_err(failed(Step::Metadata))?;
+        }
         if !keep_memtag_mode {
             bcb::forget_memtag_mode(&bcb::misc()).map_err(failed(Step::Metadata))?;
         }
