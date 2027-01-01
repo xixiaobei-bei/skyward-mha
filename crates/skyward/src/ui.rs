@@ -1191,33 +1191,66 @@ fn read_folder(path: &Path) -> Result<Vec<FileRow>> {
 /// are started again from there whenever they end.
 fn read_mounts(services: &[Service]) -> Result<Vec<skyward_ui::app::MountRow>> {
     use skyward_ui::app::MountRow;
-    let slot = skyward_vab::current_slot()?.context("not an A/B phone")?;
-    let shown = skyward_vab::mounted_partitions(slot)?;
     let holders = skyward_block::mount::holders()?;
-    let props = skyward_info::installed_props(slot)?;
-    let services: Vec<&Service> = services.iter().filter(|s| s.runs_on(&props)).collect();
     let mut rows = Vec::new();
-    for base in skyward_vab::slot_bases(slot)? {
-        let point = skyward_vab::mount_point(&base);
-        let name = format!("{base}{}", slot.suffix());
-        let mounted = shown.iter().find(|m| m.partition == name);
-        let mut using = BTreeSet::new();
-        if let Some(m) = mounted {
-            using.extend(holders.get(&skyward_block::devnum(&m.device)?).into_iter().flatten().cloned());
-            for s in services.iter().filter(|s| !s.oneshot && s.uses(&point)) {
-                let program = Path::new(&s.path).file_name().with_context(|| format!("{} names no program", s.path))?;
-                using.insert(program.to_string_lossy().into_owned());
+    let one_slot = match skyward_vab::current_slot()? {
+        Some(slot) => {
+            let shown = skyward_vab::mounted_partitions(slot)?;
+            let props = skyward_info::installed_props(slot)?;
+            let services: Vec<&Service> = services.iter().filter(|s| s.runs_on(&props)).collect();
+            for base in skyward_vab::slot_bases(slot)? {
+                let point = skyward_vab::mount_point(&base);
+                let name = format!("{base}{}", slot.suffix());
+                let mounted = shown.iter().find(|m| m.partition == name);
+                let mut using = BTreeSet::new();
+                if let Some(m) = mounted {
+                    using.extend(holders.get(&skyward_block::devnum(&m.device)?).into_iter().flatten().cloned());
+                    for s in services.iter().filter(|s| !s.oneshot && s.uses(&point)) {
+                        let program = Path::new(&s.path).file_name().with_context(|| format!("{} names no program", s.path))?;
+                        using.insert(program.to_string_lossy().into_owned());
+                    }
+                }
+                rows.push(MountRow {
+                    base,
+                    point: point.display().to_string(),
+                    mounted: mounted.is_some(),
+                    holders: using.into_iter().collect(),
+                });
             }
+            false
         }
-        rows.push(MountRow {
-            base,
-            point: point.display().to_string(),
-            mounted: mounted.is_some(),
-            holders: using.into_iter().collect(),
-        });
+        None => true,
+    };
+    if one_slot {
+        let shown = skyward_vab::mounted_partitions_legacy()?;
+        let props = skyward_info::installed_props_legacy()?;
+        let services: Vec<&Service> = services.iter().filter(|s| s.runs_on(&props)).collect();
+        for base in skyward_vab::LEGACY {
+            let device = Path::new(skyward_block::BY_NAME).join(base);
+            if !device.exists() {
+                continue;
+            }
+            let point = skyward_vab::legacy_point(base);
+            let mounted = shown.iter().any(|m| m.partition == base);
+            let mut using = BTreeSet::new();
+            if mounted {
+                using.extend(holders.get(&skyward_block::devnum(&device)?).into_iter().flatten().cloned());
+                for s in services.iter().filter(|s| !s.oneshot && s.uses(&point)) {
+                    let program = Path::new(&s.path).file_name().with_context(|| format!("{} names no program", s.path))?;
+                    using.insert(program.to_string_lossy().into_owned());
+                }
+            }
+            rows.push(MountRow {
+                base: base.to_string(),
+                point: point.display().to_string(),
+                mounted,
+                holders: using.into_iter().collect(),
+            });
+        }
     }
     Ok(rows)
 }
+
 
 /// What the phone's boot control holds of the slots, or why it cannot be
 /// asked.
@@ -1834,9 +1867,10 @@ impl<'a> Pages<'a> {
                 self.part_worker = Some(partwork::Worker::start(partwork::Task::Disable { package_size: *package_size })?);
             }
             Work::UnshareBlocks => {
-                let slot = skyward_vab::current_slot()?.context("not an A/B phone")?;
-                self.app.part_work_started(PartKind::Unshare, true);
-                self.part_worker = Some(partwork::Worker::start(partwork::Task::Unshare { slot })?);
+                if let Some(slot) = skyward_vab::current_slot()? {
+                    self.app.part_work_started(PartKind::Unshare, true);
+                    self.part_worker = Some(partwork::Worker::start(partwork::Task::Unshare { slot })?);
+                }
             }
             // The installed system is asked for by a word, and the second by
             // its id.
@@ -3073,7 +3107,7 @@ impl Pages<'_> {
                 use skyward_install::Place as FlashPlace;
                 let slots = match place {
                     FlashPlace::Single | FlashPlace::Unslotted => Vec::new(),
-                    _ => pick.slots(place, skyward_vab::current_slot()?.context("not an A/B phone")?),
+                    _ => pick.slots(place, skyward_vab::current_slot()?.unwrap_or(skyward_vab::Slot::A)),
                 };
                 self.installer.as_ref().context("no installer holds an image")?.flash(partition, slots);
             }
@@ -3285,15 +3319,21 @@ impl Pages<'_> {
             // A partition that will not mount, or is in use, is the
             // page's to report; the recovery carries on.
             Effect::Mount(base) => {
-                let slot = skyward_vab::current_slot()?.context("not an A/B phone")?;
-                if let Err(e) = skyward_vab::mount_one(slot, &base) {
+                let done = match skyward_vab::current_slot()? {
+                    Some(slot) => skyward_vab::mount_one(slot, &base).map(|_| ()),
+                    None => skyward_vab::mount_legacy_one(&base),
+                };
+                if let Err(e) = done {
                     self.app.mount_failed(MountFailure { mounting: true, base, detail: format!("{e:#}") });
                 }
                 self.app.set_mounts(self.mounts());
             }
             Effect::Unmount(base) => {
-                let slot = skyward_vab::current_slot()?.context("not an A/B phone")?;
-                if let Err(e) = skyward_vab::unmount_one(slot, &base) {
+                let done = match skyward_vab::current_slot()? {
+                    Some(slot) => skyward_vab::unmount_one(slot, &base),
+                    None => skyward_vab::unmount_legacy_one(&base),
+                };
+                if let Err(e) = done {
                     self.app.mount_failed(MountFailure { mounting: false, base, detail: format!("{e:#}") });
                 }
                 self.app.set_mounts(self.mounts());
@@ -3514,8 +3554,11 @@ impl Pages<'_> {
 
     fn relabel(&mut self, now: u64) -> Result<()> {
         ensure!(self.relabeler.is_none(), "relabeling is under way already");
-        let slot = skyward_vab::current_slot()?.context("not an A/B phone")?;
-        match relabel::rule_files(slot) {
+        let rules = match skyward_vab::current_slot()? {
+            Some(slot) => relabel::rule_files(slot),
+            None => relabel::rule_files_legacy(),
+        };
+        match rules {
             Ok(rules) => {
                 self.relabeler = Some(filework::Worker::start(filework::Task::Relabel { rules })?);
                 self.app.relabel_started();

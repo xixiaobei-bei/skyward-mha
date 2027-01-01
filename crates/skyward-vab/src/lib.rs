@@ -10,9 +10,9 @@ mod partitions;
 pub mod snapshots;
 
 pub use partitions::{
-    can_remake, check_merge, map_slot, map_whole, mount_legacy_partitions, mount_one, mount_partitions, mount_point, mounted_partitions, mounted_partitions_legacy, release_partitions,
+    can_remake, check_merge, legacy_point, map_slot, map_whole, mount_legacy_one, mount_legacy_partitions, mount_one, mount_partitions, mount_point, mounted_partitions, mounted_partitions_legacy, release_partitions,
     remake, settle, slot_bases, slot_names, slot_rooms, slot_sizes, snapshots_mapped, start_merge, unmap_slot, unmap_whole, unmount_one,
-    unmount_legacy_partitions, unmount_partitions, Mounted, Mounts, Remade, SlotMaps, Whole,
+    unmount_legacy_one, unmount_legacy_partitions, unmount_partitions, Mounted, Mounts, Remade, SlotMaps, Whole, LEGACY,
 };
 pub use snapshots::Merge;
 
