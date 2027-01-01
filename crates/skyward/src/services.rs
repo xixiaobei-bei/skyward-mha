@@ -500,20 +500,36 @@ fn command(s: &Service, who: &Credentials, given: &Given, handed: &[(String, Own
 /// those the files are on, and those a bundle of libraries was opened from.
 /// A file in a bundle is on the partition the bundle is. The locked
 /// mappings stay for the rest of the recovery's life.
-pub fn pin(services: &[Service], mounted: &[Mounted]) -> Result<Vec<PathBuf>> {
+pub fn pin(_services: &[Service], mounted: &[Mounted]) -> Result<Vec<PathBuf>> {
     let mut files = BTreeSet::new();
-    // A program run once has ended, and one between restarts has nothing in
-    // memory to keep either.
-    for s in services.iter().filter(|s| !s.oneshot) {
-        let Some(pid) = running(&s.path) else { continue };
-        let process = Process::new(pid as i32).with_context(|| format!("open process {pid}"))?;
-        for map in process.maps().with_context(|| format!("read the mappings of {}", s.path))? {
+    // Any running process can hold a file of the installed system busy, not
+    // only the services this device describes: Huawei's own teecd, for one,
+    // maps /vendor/lib64/libc_secshared.so and keeps /vendor from unmounting.
+    for p in procfs::process::all_processes().context("list the processes")? {
+        let p = match p {
+            Ok(p) => p,
+            Err(procfs::ProcError::NotFound(_)) => continue,
+            Err(e) => return Err(e.into()),
+        };
+        let maps = match p.maps() {
+            Ok(maps) => maps,
+            Err(procfs::ProcError::NotFound(_)) => continue,
+            Err(e) => return Err(e.into()),
+        };
+        for map in maps {
             if let MMapPath::Path(p) = map.pathname {
                 files.insert(p);
             }
         }
-        for fd in process.fd().with_context(|| format!("read the files {} has open", s.path))? {
-            if let FDTarget::Path(p) = fd.with_context(|| format!("read a file {} has open", s.path))?.target {
+        let fds = match p.fd() {
+            Ok(fds) => fds,
+            Err(procfs::ProcError::NotFound(_)) => continue,
+            Err(e) => return Err(e.into()),
+        };
+        for fd in fds {
+            if let Ok(fd) = fd
+                && let FDTarget::Path(p) = fd.target
+            {
                 files.insert(p);
             }
         }
@@ -537,8 +553,11 @@ pub fn pin(services: &[Service], mounted: &[Mounted]) -> Result<Vec<PathBuf>> {
         if !fs::metadata(&file).with_context(|| format!("stat {}", file.display()))?.is_file() {
             continue;
         }
-        lock(&file)?;
-        let _ = skyward_sys::kmsg(&format!("kept {} in memory", file.display()));
+        if let Err(e) = lock(&file) {
+            let _ = skyward_sys::kmsg(&format!("could not keep {} in memory: {e:#}", file.display()));
+        } else {
+            let _ = skyward_sys::kmsg(&format!("kept {} in memory", file.display()));
+        }
         if !busy.contains(point) {
             busy.push(point.to_path_buf());
         }
