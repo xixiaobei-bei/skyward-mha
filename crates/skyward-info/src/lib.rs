@@ -569,6 +569,12 @@ pub fn battery_now() -> Result<Option<Battery>> {
     battery(Path::new(POWER_SUPPLY))
 }
 
+/// Some fuel gauges (Huawei's hisi_bci) report capacity in mAh rather than
+/// the µAh the rest of Skyward expects. Small values are mAh; scale them.
+fn capacity_uah(path: &std::path::Path) -> Result<Option<u64>> {
+    Ok(parse_opt(path, "capacity")?.map(|v: u64| if v < 10_000 { v * 1000 } else { v }))
+}
+
 /// The first power supply whose type is `Battery`; `None` while no fuel-gauge
 /// driver is loaded.
 fn battery(root: &Path) -> Result<Option<Battery>> {
@@ -605,8 +611,8 @@ fn battery(root: &Path) -> Result<Option<Battery>> {
         temp: parse_opt(dir.join("temp"), "temp")?,
         health: read_opt(dir.join("health"))?,
         cycles: parse_opt(dir.join("cycle_count"), "cycle_count")?,
-        design: parse_opt(dir.join("charge_full_design"), "charge_full_design")?,
-        full: parse_opt(dir.join("charge_full"), "charge_full")?,
+        design: capacity_uah(&dir.join("charge_full_design"))?,
+        full: capacity_uah(&dir.join("charge_full"))?,
         voltage: parse_opt(dir.join("voltage_now"), "voltage_now")?,
         // How quickly the charger charges: 0 normally, then fast, flash,
         // turbo and super, which the stock SystemUI all counts quick.
@@ -766,6 +772,26 @@ mod tests {
         assert!(!battery(&supplies).unwrap().expect("a battery").quick);
         fs::write(qcom.join("quick_charge_type"), "3\n").unwrap();
         assert!(battery(&supplies).unwrap().expect("a battery").quick, "turbo charging is quick");
+    }
+
+    #[test]
+    fn a_fuel_gauge_that_reports_mah_is_scaled_to_microamp_hours() {
+        let class = tempfile::tempdir().unwrap();
+        let supplies = class.path().join("power_supply");
+        let bat = supplies.join("battery");
+        fs::create_dir_all(&bat).unwrap();
+        for (name, value) in [
+            ("type", "Battery"), ("status", "Discharging"), ("capacity", "96"),
+            ("charge_full_design", "4000"), ("charge_full", "3900"),
+        ] {
+            fs::write(bat.join(name), format!("{value}\n")).unwrap();
+        }
+        let b = battery(&supplies).unwrap().expect("a battery");
+        assert_eq!((b.design, b.full), (Some(4_000_000), Some(3_900_000)), "mAh from hisi_bci becomes µAh");
+        fs::write(bat.join("charge_full_design"), "4000000\n").unwrap();
+        fs::write(bat.join("charge_full"), "3900000\n").unwrap();
+        let b = battery(&supplies).unwrap().expect("a battery");
+        assert_eq!((b.design, b.full), (Some(4_000_000), Some(3_900_000)), "µAh is left as it is");
     }
 
     #[test]
