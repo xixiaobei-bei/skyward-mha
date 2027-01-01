@@ -810,18 +810,22 @@ fn mount_cache() -> Result<()> {
     if skyward_block::mount::is_mount_point(at)? {
         return Ok(());
     }
-    let dev = Path::new("/dev/block/bootdevice/by-name/cache");
-    anyhow::ensure!(dev.exists(), "{} is absent", dev.display());
     std::fs::create_dir_all(at).with_context(|| format!("make {}", at.display()))?;
     let options: Vec<String> = ["noatime", "nosuid", "nodev"].iter().map(|s| s.to_string()).collect();
     let mut last = None;
-    for fs in ["ext4", "f2fs"] {
-        match skyward_block::mount::mount(dev, at, fs, &options) {
-            Ok(()) => return Ok(()),
-            Err(e) => last = Some(e),
+    for name in ["/dev/block/bootdevice/by-name/cache", "/dev/block/by-name/cache", "/dev/block/sdd13"] {
+        let dev = Path::new(name);
+        if !dev.exists() {
+            continue;
+        }
+        for fs in ["ext4", "f2fs"] {
+            match skyward_block::mount::mount(dev, at, fs, &options) {
+                Ok(()) => return Ok(()),
+                Err(e) => last = Some(e),
+            }
         }
     }
-    Err(last.expect("two filesystems tried"))
+    Err(last.unwrap_or_else(|| anyhow::anyhow!("no cache device could be mounted")))
 }
 
 #[cfg(not(target_os = "android"))]

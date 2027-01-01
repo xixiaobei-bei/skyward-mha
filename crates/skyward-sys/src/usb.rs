@@ -223,6 +223,9 @@ fn take_over() {
 /// the port is set up. A port held back at the start is waited for.
 pub fn switch(config: &str, timeout: Duration) -> Result<()> {
     take_over();
+    if prop("sys.usb.state").as_deref() == Some(config) {
+        return Ok(());
+    }
     let holds_nothing = [prop("sys.usb.config"), prop("sys.usb.state")].iter().all(|held| held.as_deref() == Some("none"));
     if !holds_nothing {
         set("none", timeout)?;
