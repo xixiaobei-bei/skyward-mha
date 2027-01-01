@@ -1006,7 +1006,11 @@ fn part_stop(stop: partwork::Stop) -> PartStop {
 /// is offered no other.
 fn read_filesystems() -> Result<Vec<FsRow>> {
     let mut rows = Vec::new();
-    for (name, point) in [(DATA_PARTITION, "/data"), ("metadata", "/metadata"), ("cache", "/cache")] {
+    let mut parts = vec![(DATA_PARTITION, "/data"), ("cache", "/cache")];
+    if skyward_block::has_metadata() {
+        parts.push(("metadata", "/metadata"));
+    }
+    for (name, point) in parts {
         let entries = fstab::read(point)?;
         let Some(entry) = entries.first() else { continue };
         let device = fstab::device(entry)?;
@@ -1734,7 +1738,7 @@ impl<'a> Pages<'a> {
         // boot set goes back into first, and finds /metadata as it was; why the
         // boot set could not go back is shown, and fastboot goes on, as the way
         // left to repair the phone.
-        if fastboot && app.state.dual_boot {
+        if fastboot && app.state.dual_boot && skyward_block::has_metadata() {
             let metadata = Path::new("/metadata");
             let mounted = mount::is_mount_point(metadata)?;
             let put_back = skyward_systems::install::ensure_installed();

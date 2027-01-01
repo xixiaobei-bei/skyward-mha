@@ -233,7 +233,7 @@ impl Plan {
     /// The parts, in the order they are erased.
     pub fn steps(&self) -> Vec<Step> {
         let cache = self.cache.as_ref().map(|_| Step::Cache);
-        std::iter::once(Step::Data).chain(cache).chain(std::iter::once(Step::Metadata)).collect()
+        std::iter::once(Step::Data).chain(cache).chain(self.metadata.as_ref().map(|_| Step::Metadata)).collect()
     }
 
     /// Erase each part, telling `tell` of each as it begins. The programs

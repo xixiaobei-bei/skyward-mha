@@ -1,12 +1,9 @@
 //! Where what the pages keep between starts lives: the settings, and the
 //! WLAN networks joined with their passwords, each in a file of the
-//! recovery's own on /metadata, which every phone here has, which needs no
-//! screen lock to open, and which is there before the data partition opens,
-//! in fastboot too. Skyward keeps /metadata read-only; it is writable only
-//! while a file is written.
+//! recovery's own in /skyward/settings, which needs no screen lock to open
+//! and is there whenever the recovery runs.
 
 use anyhow::{Context, Result};
-use skyward_block::mount;
 use skyward_net::saved::SavedNetworks;
 use skyward_ui::settings::{Kept, Settings};
 use std::fs::{self, File, OpenOptions};
@@ -14,7 +11,6 @@ use std::io::{ErrorKind, Write};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 
-const METADATA: &str = "/metadata";
 const FOLDER: &str = "/skyward/settings";
 const FILE: &str = "/skyward/settings/settings.json";
 /// The networks joined. Their passwords are in it, so it is root's alone
@@ -23,10 +19,9 @@ const NETWORKS: &str = "/skyward/settings/networks.json";
 const NETWORKS_MODE: u32 = 0o600;
 
 /// What the settings file holds. The recovery starts as well where it
-/// cannot be read, as with /metadata damaged, so why goes to the kernel
-/// log.
+/// cannot be read, so why goes to the kernel log.
 pub fn read() -> Result<Kept> {
-    match with_metadata(read_file) {
+    match read_file() {
         Ok(kept) => Ok(kept),
         Err(e) => {
             skyward_sys::kmsg(&format!("the settings were not read: {e:#}"))?;
@@ -51,7 +46,7 @@ fn read_file() -> Result<Kept> {
 
 /// What the file of networks holds, read as the settings are.
 pub fn read_networks() -> Result<Kept<SavedNetworks>> {
-    match with_metadata(read_networks_file) {
+    match read_networks_file() {
         Ok(kept) => Ok(kept),
         Err(e) => {
             skyward_sys::kmsg(&format!("the networks kept were not read: {e:#}"))?;
@@ -70,36 +65,22 @@ fn read_networks_file() -> Result<Kept<SavedNetworks>> {
             }
         },
         // A file is written even with no network to keep, so that one
-        // missing later tells of a /metadata made afresh.
+        // missing later tells of a fresh recovery folder.
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(Kept::Nothing),
         Err(e) => Err(e).with_context(|| format!("read {NETWORKS}")),
     }
 }
 
 /// Write `settings` whole: into a file beside theirs, flushed, then moved
-/// over it, with /metadata writable only meanwhile.
+/// over it.
 pub fn write(settings: &Settings) -> Result<()> {
-    write_whole(FILE, &settings.text(), None)
+    write_file(FILE, &settings.text(), None)
 }
 
 /// Write `networks` whole, as the settings are written, into a file no one
 /// but root reads.
 pub fn write_networks(networks: &SavedNetworks) -> Result<()> {
-    write_whole(NETWORKS, &networks.text(), Some(NETWORKS_MODE))
-}
-
-fn write_whole(file: &str, text: &str, mode: Option<u32>) -> Result<()> {
-    with_metadata(|| {
-        if Path::new(skyward_block::BY_NAME).join("metadata").exists() {
-            skyward_vab::metadata_writable(true)?;
-            let wrote = write_file(file, text, mode);
-            let back = skyward_vab::metadata_writable(false);
-            wrote?;
-            back
-        } else {
-            write_file(file, text, mode)
-        }
-    })
+    write_file(NETWORKS, &networks.text(), Some(NETWORKS_MODE))
 }
 
 /// Write `text` into a file beside `file`, then move it over `file`. With a
@@ -122,23 +103,4 @@ fn write_file(file: &str, text: &str, mode: Option<u32>) -> Result<()> {
     made.sync_all().with_context(|| format!("write {writing}"))?;
     fs::rename(&writing, file).with_context(|| format!("move {writing} over {file}"))?;
     File::open(FOLDER).and_then(|folder| folder.sync_all()).with_context(|| format!("write {FOLDER}"))
-}
-
-/// Do `work` on /metadata, mounted read-only for the moment where it is not
-/// mounted, as in fastboot, and taken away again after.
-fn with_metadata<T>(work: impl FnOnce() -> Result<T>) -> Result<T> {
-    let device = Path::new(skyward_block::BY_NAME).join("metadata");
-    if !device.exists() {
-        // Mate 9 has no metadata partition; keep settings in the recovery
-        // folder instead of failing to mount every turn.
-        return work();
-    }
-    let at = Path::new(METADATA);
-    if mount::is_mount_point(at)? {
-        return work();
-    }
-    mount::mount_ro(&device, at)?;
-    let done = work();
-    mount::umount(at)?;
-    done
 }
