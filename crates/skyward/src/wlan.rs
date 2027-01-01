@@ -819,6 +819,16 @@ fn place(file: &Firmware) -> Result<()> {
 
 /// Start the supplicant on the interface, and wait for its control socket.
 fn start_supplicant(cfg: &Config, libraries: Option<&Path>) -> Result<Child> {
+    // Huawei's supplicant insists on writing its own config under
+    // /data/vendor/wifi/wpa even though -c points elsewhere. In recovery
+    // /data is an empty ramdisk folder; every level must be traversable by
+    // the wifi user (1010) and the leaf writable.
+    const HUAWEI_WPA: &str = "/data/vendor/wifi/wpa";
+    fs::create_dir_all(HUAWEI_WPA).with_context(|| format!("make {HUAWEI_WPA}"))?;
+    for dir in ["/data/vendor", "/data/vendor/wifi", HUAWEI_WPA] {
+        let _ = std::os::unix::fs::chown(dir, Some(WIFI), Some(WIFI));
+        let _ = fs::set_permissions(dir, fs::Permissions::from_mode(0o777));
+    }
     let home = Path::new(HOME);
     let sockets = home.join("sockets");
     fs::create_dir_all(&sockets).with_context(|| format!("make {}", sockets.display()))?;
