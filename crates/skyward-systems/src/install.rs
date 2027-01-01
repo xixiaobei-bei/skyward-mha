@@ -137,6 +137,9 @@ mod sys {
     /// Mount /metadata, where the state is kept, read-only where it is not
     /// mounted yet, as the recovery keeps it.
     pub fn metadata() -> Result<()> {
+        if !skyward_block::has_metadata() {
+            return Ok(());
+        }
         let at = Path::new(METADATA);
         if !skyward_block::mount::is_mount_point(at)? {
             skyward_block::mount::mount_ro(&by_name().join("metadata"), at)?;

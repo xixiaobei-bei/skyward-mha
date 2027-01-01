@@ -56,6 +56,10 @@ enum Cmd {
         /// statically.
         #[arg(long)]
         system_init: PathBuf,
+        /// What the phone's C library asks of characters past ASCII,
+        /// skyward-icu built for the device.
+        #[arg(long)]
+        icu: PathBuf,
         /// The device configuration, devices/<codename>.toml.
         #[arg(long)]
         config: PathBuf,
@@ -125,7 +129,7 @@ fn main() -> Result<()> {
             img.kernel = BootImage::read(&kernel)?.kernel;
             write(&out, &img, &img.to_bytes()?)
         }
-        Cmd::Recovery { stock, binary, system_init, config, font, mono, mono_license, out } => {
+        Cmd::Recovery { stock, binary, system_init, icu, config, font, mono, mono_license, out } => {
             let size = partition_size(&stock)?;
             let mut img = BootImage::read(&stock)?;
             let mut rd = Ramdisk::decode(&img.ramdisk)?;
@@ -155,6 +159,9 @@ fn main() -> Result<()> {
                 rd.add(paths::TASK_PROFILES, 0o644, TASK_PROFILES.to_vec())?;
             }
             rd.add(paths::MTP_RC, 0o644, MTP_RC.to_vec())?;
+            if rd.find(paths::ICU).is_none() {
+                rd.add(paths::ICU, 0o644, read(&icu)?)?;
+            }
             // On an unlocked device adbd keeps root when ro.secure is 0 and
             // lets any computer in without authorization when ro.adb.secure is
             // 0; init lets a later line of a property file override an earlier
@@ -170,7 +177,13 @@ fn main() -> Result<()> {
             rd.replace(paths::PROP_DEFAULT, props)?;
             img.ramdisk = rd.encode()?;
             let bytes = img.to_bytes()?;
-            write(&out, &img, &avb::footed(&bytes, "recovery", size, &Sha256::digest(&bytes))?)
+            // The bootloader holds the rollback index of each partition
+            // against the one stored on the phone: the stock recovery set
+            // the bar the built recovery has to keep up with, as an index
+            // below it is refused as a rollback even unlocked.
+            let rollback_index = avb::stock_rollback_index(&std::fs::read(&stock).with_context(|| format!("read {}", stock.display()))?)
+                .with_context(|| format!("{} has no vbmeta image the rollback index is read of", stock.display()))?;
+            write(&out, &img, &avb::footed(&bytes, "recovery", size, &Sha256::digest(&bytes), rollback_index)?)
         }
         Cmd::Stock { config, out } => {
             let stock = skyward_config::DeviceConfig::load(&config)?.stock.with_context(|| format!("{} names no stock build", config.display()))?;
@@ -251,8 +264,8 @@ const BUILD_VERSION: [&str; 3] = ["ro.build.version.release", "ro.build.version.
 /// profiles do, only the timer slack applies here.
 const TASK_PROFILES: &[u8] = include_bytes!("task_profiles.json");
 
-/// The init rules that give the USB port file transfer beside adb, which a
-/// stock recovery does not offer.
+/// The init rules that give the USB port file transfer, beside adb or
+/// alone, which a stock recovery does not offer.
 const MTP_RC: &[u8] = include_bytes!("mtp.rc");
 
 /// A property file without the lines that set any of `names`.

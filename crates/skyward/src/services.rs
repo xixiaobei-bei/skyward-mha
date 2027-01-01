@@ -1,11 +1,13 @@
 use anyhow::{bail, ensure, Context, Result};
 use procfs::process::{FDTarget, MMapPath, Process};
 use skyward_config::Service;
+use skyward_programs::loaded;
 use skyward_programs::script::{Socket, SocketKind};
 use skyward_programs::secure::Started;
 use skyward_sys::ueventd;
 use skyward_vab::Mounted;
 use std::collections::{BTreeSet, HashMap};
+use std::ffi::{CStr, CString};
 use std::fs;
 use std::io;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
@@ -40,11 +42,6 @@ const SOCKET_VARIABLE: &str = "ANDROID_SOCKET_";
 /// How many callers init has a socket it listens on hold while they wait:
 /// as many as the kernel lets it.
 const WAITING_CALLERS: libc::c_int = 1 << 30;
-
-/// The loader the installed system's own programs need when its bionic
-/// libraries live in an APEX, and the libraries that loader comes with.
-const BOOTSTRAP_LOADER: &str = "/system/bin/bootstrap/linker64";
-const APEX_BIONIC: &str = "/apex/com.android.runtime/lib64/bionic";
 
 /// The variable a program's loader reads the folders of its libraries
 /// from.
@@ -118,7 +115,62 @@ fn readied(program: &Started, libraries: Option<&Path>, known: &HashMap<String, 
     }
     let who = Credentials::of(&s, known)?;
     let given = Given::of(program, known)?;
+    if who.uid != 0 && carries_capabilities(&s.path)? {
+        bring_within_reach(&s)?;
+    }
     Ok((s, who, given))
+}
+
+/// The attribute the kernel keeps the capabilities of a file's own in.
+const FILE_CAPABILITIES: &CStr = c"security.capability";
+
+/// Whether the file at `path` carries capabilities of its own. A program
+/// that does and runs as another account than root starts with more than
+/// whoever starts it has, and the kernel has its loader take no folders
+/// from them: the loader looks in its own alone.
+fn carries_capabilities(path: &str) -> Result<bool> {
+    let file = CString::new(path).with_context(|| format!("{path} has a zero byte in its name"))?;
+    let length = unsafe { libc::getxattr(file.as_ptr(), FILE_CAPABILITIES.as_ptr(), std::ptr::null_mut(), 0) };
+    if length >= 0 {
+        return Ok(length > 0);
+    }
+    let error = io::Error::last_os_error();
+    match error.raw_os_error() {
+        Some(libc::ENODATA) | Some(libc::EOPNOTSUPP) => Ok(false),
+        _ => Err(error).with_context(|| format!("read the capabilities {path} carries")),
+    }
+}
+
+/// Put within the loader's reach the libraries `s` asks for that it finds
+/// in none of its own folders: each is copied into the first of them, the
+/// recovery's own, from the first folder `s` names that has it, where it
+/// would have been found had the loader taken those folders. Copies stay
+/// for the recovery's life, and a later start finds them there.
+fn bring_within_reach(s: &Service) -> Result<()> {
+    let loader: Vec<PathBuf> = loaded::OWN_FOLDERS.iter().map(PathBuf::from).collect();
+    let named: Vec<PathBuf> = s.libraries.iter().map(PathBuf::from).collect();
+    let own = &loader[0];
+    let beyond = loaded::beyond(Path::new(&s.path), &loader, &named, own)?;
+    for library in &beyond.elsewhere {
+        let put = place(library, own)?;
+        skyward_sys::kmsg(&format!("{} is at {} for {}, whose loader takes no folders from the recovery", library.display(), put.display(), s.path))?;
+    }
+    for name in &beyond.nowhere {
+        skyward_sys::kmsg(&format!("{} asks for {name}, which none of its folders has", s.path))?;
+    }
+    Ok(())
+}
+
+/// Copy `library` into `folder` under its own name and give where it is
+/// put. It is copied under another name and renamed into place, so a
+/// program that has an earlier copy open keeps the one it has.
+pub fn place(library: &Path, folder: &Path) -> Result<PathBuf> {
+    let to = folder.join(library.file_name().with_context(|| format!("{} names no file", library.display()))?);
+    let mut part = to.clone().into_os_string();
+    part.push(".part");
+    fs::copy(library, &part).with_context(|| format!("copy {} to {}", library.display(), Path::new(&part).display()))?;
+    fs::rename(&part, &to).with_context(|| format!("put {} in place", to.display()))?;
+    Ok(to)
 }
 
 /// Start the program, wait until it ends and give how it ended.
@@ -395,9 +447,10 @@ fn run(s: &Service, who: &Credentials, given: &Given) -> Result<String> {
 /// as `who`. Where init sets it folders of libraries of its own, they are
 /// searched after those it is given here.
 fn command(s: &Service, who: &Credentials, given: &Given, handed: &[(String, OwnedFd)]) -> Command {
-    let from_system = s.path.starts_with("/mnt/system/");
-    let mut cmd = if from_system && Path::new(BOOTSTRAP_LOADER).is_file() {
-        let mut c = Command::new(BOOTSTRAP_LOADER);
+    let early = Path::new("/system/bin/bootstrap/linker64");
+    let from_system = s.path.starts_with("/mnt/system/") && early.is_file();
+    let mut cmd = if from_system {
+        let mut c = Command::new(early);
         c.arg(&s.path);
         c
     } else {
@@ -405,8 +458,8 @@ fn command(s: &Service, who: &Credentials, given: &Given, handed: &[(String, Own
     };
     cmd.args(&s.args).current_dir("/").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
     let mut libraries = s.libraries.clone();
-    if from_system && Path::new(APEX_BIONIC).is_dir() {
-        libraries.insert(0, APEX_BIONIC.to_string());
+    if from_system {
+        libraries.insert(0, "/apex/com.android.runtime/lib64/bionic".to_string());
     }
     for (name, value) in &given.environment {
         match name == LIBRARY_PATH {
@@ -443,36 +496,70 @@ fn command(s: &Service, who: &Credentials, given: &Given, handed: &[(String, Own
 
 /// Lock in memory every file the running programs have mapped or open on
 /// the `mounted` partitions, so they keep working once those partitions
-/// are written over, and give the mount points the files are on. The
-/// locked mappings stay for the rest of the recovery's life.
-pub fn pin(services: &[Service], mounted: &[Mounted]) -> Result<Vec<PathBuf>> {
+/// are written over, and give the mount points of the partitions in use:
+/// those the files are on, and those a bundle of libraries was opened from.
+/// A file in a bundle is on the partition the bundle is. The locked
+/// mappings stay for the rest of the recovery's life.
+pub fn pin(_services: &[Service], mounted: &[Mounted]) -> Result<Vec<PathBuf>> {
     let mut files = BTreeSet::new();
-    // A program run once has ended, and one between restarts has nothing in
-    // memory to keep either.
-    for s in services.iter().filter(|s| !s.oneshot) {
-        let Some(pid) = running(&s.path) else { continue };
-        let process = Process::new(pid as i32).with_context(|| format!("open process {pid}"))?;
-        for map in process.maps().with_context(|| format!("read the mappings of {}", s.path))? {
+    // Any running process can hold a file of the installed system busy, not
+    // only the services this device describes: Huawei's own teecd, for one,
+    // maps /vendor/lib64/libc_secshared.so and keeps /vendor from unmounting.
+    for p in procfs::process::all_processes().context("list the processes")? {
+        let p = match p {
+            Ok(p) => p,
+            Err(procfs::ProcError::NotFound(_)) => continue,
+            Err(e) => return Err(e.into()),
+        };
+        let maps = match p.maps() {
+            Ok(maps) => maps,
+            Err(procfs::ProcError::NotFound(_)) => continue,
+            Err(e) => return Err(e.into()),
+        };
+        for map in maps {
             if let MMapPath::Path(p) = map.pathname {
                 files.insert(p);
             }
         }
-        for fd in process.fd().with_context(|| format!("read the files {} has open", s.path))? {
-            if let FDTarget::Path(p) = fd.with_context(|| format!("read a file {} has open", s.path))?.target {
+        let fds = match p.fd() {
+            Ok(fds) => fds,
+            Err(procfs::ProcError::NotFound(_)) => continue,
+            Err(e) => return Err(e.into()),
+        };
+        for fd in fds {
+            if let Ok(fd) = fd
+                && let FDTarget::Path(p) = fd.target
+            {
                 files.insert(p);
             }
         }
     }
+    // Where each partition's files show: where it is mounted, and where the
+    // bundles opened from it are.
+    let mut places: Vec<(PathBuf, &PathBuf)> = mounted.iter().map(|m| (m.mount_point.clone(), &m.mount_point)).collect();
     let mut busy: Vec<PathBuf> = Vec::new();
+    for bundle in skyward_block::loopdev::opened()? {
+        let Some(m) = mounted.iter().find(|m| bundle.file.starts_with(&m.mount_point)) else { continue };
+        places.extend(skyward_block::mount::points_of(bundle.device)?.into_iter().map(|at| (at, &m.mount_point)));
+        // The bundle's device has its file open even while no program has
+        // a library of it mapped.
+        let _ = skyward_sys::kmsg(&format!("{} is in use: {} is open", m.mount_point.display(), bundle.file.display()));
+        if !busy.contains(&m.mount_point) {
+            busy.push(m.mount_point.clone());
+        }
+    }
     for file in files {
-        let Some(m) = mounted.iter().find(|m| file.starts_with(&m.mount_point)) else { continue };
+        let Some((_, point)) = places.iter().find(|(at, _)| file.starts_with(at)) else { continue };
         if !fs::metadata(&file).with_context(|| format!("stat {}", file.display()))?.is_file() {
             continue;
         }
-        lock(&file)?;
-        let _ = skyward_sys::kmsg(&format!("kept {} in memory", file.display()));
-        if !busy.contains(&m.mount_point) {
-            busy.push(m.mount_point.clone());
+        if let Err(e) = lock(&file) {
+            let _ = skyward_sys::kmsg(&format!("could not keep {} in memory: {e:#}", file.display()));
+        } else {
+            let _ = skyward_sys::kmsg(&format!("kept {} in memory", file.display()));
+        }
+        if !busy.contains(point) {
+            busy.push(point.to_path_buf());
         }
     }
     Ok(busy)
@@ -530,14 +617,7 @@ pub fn reachable() -> bool {
 pub fn running(path: &str) -> Option<u32> {
     fs::read_dir("/proc").ok()?.flatten().find_map(|e| {
         let pid: u32 = e.file_name().to_str()?.parse().ok()?;
-        let proc = e.path();
-        if fs::read_link(proc.join("exe")).ok()? == Path::new(path) {
-            return Some(pid);
-        }
-        // A program started through the system's own loader has that loader
-        // as its exe and the program itself on its command line.
-        let cmdline = fs::read(proc.join("cmdline")).ok()?;
-        cmdline.split(|b| *b == 0).any(|arg| arg == path.as_bytes()).then_some(pid)
+        (fs::read_link(e.path().join("exe")).ok()? == Path::new(path)).then_some(pid)
     })
 }
 

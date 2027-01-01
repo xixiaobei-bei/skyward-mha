@@ -280,7 +280,7 @@ for two texts that run into each other.
 
 ## License
 
-[GPL-3.0-or-later](LICENSE)
+[AGPL-3.0-or-later](LICENSE)
 
 Skyward is by kirklin and its contributors: <https://github.com/kirklin/skyward>.
 The source tree comes from the skyward fork by Xinran (Winkmoon):

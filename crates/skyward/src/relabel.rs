@@ -63,9 +63,8 @@ pub fn rule_files(slot: Slot) -> Result<Vec<PathBuf>> {
     Ok(found)
 }
 
-/// The installed system's rules for labeling files on a phone with one slot,
-/// from each of its partitions that keeps some: every one it has must be
-/// mounted, and the system's own are always there.
+/// The installed system's rules on a phone with one slot, read from where
+/// its partitions are mounted.
 pub fn rule_files_legacy() -> Result<Vec<PathBuf>> {
     let mounted = skyward_vab::mounted_partitions_legacy()?;
     let mut found = Vec::new();

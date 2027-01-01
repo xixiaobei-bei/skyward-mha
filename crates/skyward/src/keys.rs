@@ -8,8 +8,9 @@ use anyhow::{Context, Result};
 use skyward_config::Service;
 use skyward_programs::naming::{self, Does};
 use skyward_programs::phone::{self, Partition, Phone, PARTITIONS};
-use skyward_programs::secure::{self, Step};
-use std::path::Path;
+use skyward_programs::secure::{self, Driver, Step};
+use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 /// What the partitions of an installed system say that the recovery acts
 /// on.
@@ -47,8 +48,7 @@ pub fn found(slot: Option<skyward_vab::Slot>, libraries: Option<&Path>) -> Resul
 /// read with the properties its init has as it reads them: the
 /// bootloader's, with those the recovery has set beside them as the
 /// phone's init sets them, and the installed build's. `libraries` is as
-/// [`found`] takes it. A phone with one slot keeps its partitions named
-/// without a slot suffix.
+/// [`found`] takes it.
 fn read(slot: Option<skyward_vab::Slot>, libraries: Option<&Path>) -> Result<Phone> {
     let (properties, mounted) = match slot {
         Some(slot) => (skyward_info::installed_props(slot)?, skyward_vab::mounted_partitions(slot)?),
@@ -60,7 +60,15 @@ fn read(slot: Option<skyward_vab::Slot>, libraries: Option<&Path>) -> Result<Pho
             Some(slot) => format!("{name}{}", slot.suffix()),
             None => name.to_string(),
         };
-        let partition = mounted.iter().find(|m| m.partition == named).with_context(|| format!("{named} is not mounted"))?;
+        let Some(partition) = mounted.iter().find(|m| m.partition == named) else {
+            // Some phones (Huawei Mate 9) have no system_ext partition: its
+            // files live under /mnt/system. Skip a partition the phone does
+            // not have, and still complain when one it has is not mounted.
+            if !Path::new(skyward_block::BY_NAME).join(name).exists() {
+                continue;
+            }
+            anyhow::bail!("{named} is not mounted");
+        };
         partitions.push(Partition::mounted(name, &partition.mount_point));
     }
     Phone::read(partitions, properties, libraries)
@@ -100,15 +108,36 @@ pub fn serves_elements(steps: &[Step]) -> bool {
     steps.contains(&Step::ServeElements)
 }
 
+/// How long a driver may take to have its node made once its module is
+/// loaded: it makes its device as it takes its chip up, and ueventd makes
+/// the node once the kernel has told it of the device.
+const NODE_MADE: Duration = Duration::from_secs(5);
+
+/// Load the module of `driver` from the first of the `modules` folders
+/// that has it, wait for the node it makes, and give the node the owner
+/// and permissions the phone's own rules give it, which the secure
+/// element's service opens it by.
+fn drive(driver: &Driver, modules: &[PathBuf]) -> Result<()> {
+    for path in skyward_modules::load(modules, &[driver.module.to_string()])? {
+        skyward_sys::kmsg(&format!("loaded {}", path.display()))?;
+    }
+    skyward_sys::wait_file(Path::new(driver.node), NODE_MADE).with_context(|| format!("wait for the node {} makes", driver.module))?;
+    skyward_sys::ueventd::apply_to(driver.node)?;
+    skyward_sys::kmsg(&format!("{} is given the owner its phone describes", driver.node))
+}
+
 /// Do `steps` in order: start each program and wait until it is ready,
-/// and serve the secure element service where it stands among them, which
-/// is after the secure elements' own services have registered and before
-/// the weaver that reaches its secure element through it starts. Each
-/// program names every folder its libraries are looked for in.
-pub fn start(steps: &[Step]) -> Result<()> {
+/// load the driver of the chip a secure element is in where one stands
+/// among them, from the `modules` folders, and serve the secure element
+/// service where it stands among them, which is after the secure elements'
+/// own services have registered and before the weaver that reaches its
+/// secure element through it starts. Each program names every folder its
+/// libraries are looked for in.
+pub fn start(steps: &[Step], modules: &[PathBuf]) -> Result<()> {
     for step in steps {
         match step {
             Step::Start(program) => crate::services::start(std::slice::from_ref(program.as_ref()), None)?,
+            Step::Drive(driver) => drive(driver, modules)?,
             Step::ServeElements => {
                 let readers = skyward_omapi::start()?;
                 skyward_sys::kmsg(&format!("{} is served, with a reader for each of {} secure elements: {}", skyward_omapi::SERVICE, readers.len(), readers.join(", ")))?;
@@ -122,9 +151,16 @@ pub fn start(steps: &[Step]) -> Result<()> {
 pub fn describe(steps: &[Step]) -> Vec<String> {
     let mut lines = Vec::new();
     for step in steps {
-        let Step::Start(program) = step else {
-            lines.push(format!("serve {}", skyward_omapi::SERVICE));
-            continue;
+        let program = match step {
+            Step::Start(program) => program,
+            Step::Drive(driver) => {
+                lines.push(format!("load {}, which makes {}", driver.module, driver.node));
+                continue;
+            }
+            Step::ServeElements => {
+                lines.push(format!("serve {}", skyward_omapi::SERVICE));
+                continue;
+            }
         };
         let s = &program.service;
         let mut line = format!("start {}", s.path);

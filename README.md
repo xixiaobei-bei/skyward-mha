@@ -206,7 +206,7 @@ cargo run --release -p skyward-preview -- target/preview --lang en
 
 ## 许可证
 
-[GPL-3.0-or-later](LICENSE)
+[AGPL-3.0-or-later](LICENSE)
 
 Skyward 由 kirklin 和它的贡献者编写：<https://github.com/kirklin/skyward>。源码树来自
 Xinran（Winkmoon）的 skyward fork：<https://github.com/Winkmoon/skyward>。

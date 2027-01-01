@@ -165,9 +165,9 @@ impl Panel {
                     let x = (self.raw.0 - self.x_range.0) as f32 / span(self.x_range) * w;
                     let y = (self.raw.1 - self.y_range.0) as f32 / span(self.y_range) * h;
                     match (self.was_down, self.down) {
-                        (false, true) => out.push(Event::Touch(Touch::Down(x, y), at)),
-                        (true, true) if self.moved => out.push(Event::Touch(Touch::Move(x, y), at)),
-                        (true, false) => out.push(Event::Touch(Touch::Up, at)),
+                        (false, true) => out.push(Event::Touch(Touch::Down(0, x, y), at)),
+                        (true, true) if self.moved => out.push(Event::Touch(Touch::Move(0, x, y), at)),
+                        (true, false) => out.push(Event::Touch(Touch::Up(0), at)),
                         _ => {}
                     }
                     self.was_down = self.down;
@@ -268,6 +268,15 @@ impl Inputs {
                 self.wakeful.add(dev.as_raw_fd())?;
                 self.buttons.push((path, dev));
             }
+        }
+        Ok(())
+    }
+
+    /// Write the touchscreen's own setup values, when the device describes them.
+    pub fn configure_touch(&self) -> Result<()> {
+        for w in &self.touch_writes {
+            fs::write(&w.path, &w.value).with_context(|| format!("write {} to {}", w.value, w.path))?;
+            skyward_sys::kmsg(&format!("wrote {} to {} for the touchscreen", w.value, w.path))?;
         }
         Ok(())
     }

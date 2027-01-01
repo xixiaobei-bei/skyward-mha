@@ -10,10 +10,9 @@ mod partitions;
 pub mod snapshots;
 
 pub use partitions::{
-    check_merge, legacy_point, map_slot, map_whole, mount_legacy_one, mount_legacy_partitions, mount_one, mount_partitions,
-    mount_point, mounted_partitions, mounted_partitions_legacy, release_partitions, slot_bases, slot_sizes, snapshots_mapped,
-    start_merge, unmap_slot, unmap_whole, unmount_legacy_one, unmount_legacy_partitions, unmount_one, unmount_partitions, Mounted,
-    Mounts, SlotMaps, Whole, LEGACY,
+    can_remake, check_merge, legacy_point, map_slot, map_whole, mount_legacy_one, mount_legacy_partitions, mount_one, mount_partitions, mount_point, mounted_partitions, mounted_partitions_legacy, release_partitions,
+    remake, settle, slot_bases, slot_names, slot_rooms, slot_sizes, snapshots_mapped, start_merge, unmap_slot, unmap_whole, unmount_one,
+    unmount_legacy_one, unmount_legacy_partitions, unmount_partitions, Mounted, Mounts, Remade, SlotMaps, Whole, LEGACY,
 };
 pub use snapshots::Merge;
 
@@ -396,6 +395,9 @@ pub fn standing(current: Slot) -> Result<Standing> {
 
 /// Mount /metadata writable, to merge an update, or read-only again.
 pub fn metadata_writable(writable: bool) -> Result<()> {
+    if !skyward_block::has_metadata() {
+        return Ok(());
+    }
     skyward_block::mount::remount_writable(Path::new(METADATA), writable)
 }
 

@@ -7,9 +7,6 @@ use std::path::{Path, PathBuf};
 /// Where the phone's own partitions keep the table.
 pub const FILES: [&str; 2] = ["/vendor/etc/fstab.qcom", "/odm/etc/fstab.qcom"];
 
-/// The folders a phone keeps its table files in.
-const FOLDERS: [&str; 2] = ["/vendor/etc", "/odm/etc"];
-
 /// One filesystem the phone knows about.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Entry {
@@ -54,11 +51,12 @@ pub fn entries(text: &str) -> Vec<Entry> {
     out
 }
 
+/// The folders a phone keeps its tables in.
+const FOLDERS: [&str; 2] = ["/vendor/etc", "/odm/etc"];
+
 /// Every entry of the phone's own table, read from wherever the table is.
-/// A phone names its table after its hardware, as MediaTek's `fstab.mt6771`
-/// and Qualcomm's `fstab.qcom`: every file in the folders a phone keeps its
-/// tables in is read, but the alternative files a first-stage mount of the
-/// same table may also leave there.
+/// A phone names its table after its hardware, as Huawei's `fstab.hi3660`,
+/// MediaTek's `fstab.mt6771` and Qualcomm's `fstab.qcom`.
 fn table() -> Result<Vec<Entry>> {
     let mut files: Vec<PathBuf> = FILES.iter().map(PathBuf::from).collect();
     for folder in FOLDERS {

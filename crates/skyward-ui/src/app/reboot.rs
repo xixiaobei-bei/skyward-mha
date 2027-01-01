@@ -14,6 +14,11 @@ pub enum Target {
 
 pub const TARGETS: [Target; 4] = [Target::System, Target::Recovery, Target::Bootloader, Target::PowerOff];
 
+/// The control the reboot page asks for a restart to `target` with.
+pub fn reboot_confirm(_target: Target) -> Confirm {
+    Confirm::Reboot
+}
+
 /// Where the fastboot page goes, in the order it lists them: the volume
 /// keys move between them and the power key takes one.
 pub const FASTBOOT_CHOICES: [(Text, Action); 4] = [
@@ -56,9 +61,7 @@ impl App {
     /// Fastboot has stopped and the recovery is up: its pages start again
     /// from the home page, which nothing can go back from to fastboot.
     pub fn enter_recovery(&mut self) {
-        self.stack = vec![(Screen::Home, 0.0, Focus::Unset)];
-        self.settle_page();
-        self.refresh();
+        self.go_home();
     }
 }
 
@@ -74,10 +77,10 @@ mod tests {
         tap(&mut app, &f, &i, Action::RebootTarget(2));
         let track = app.frame(&f, &i).hits.iter().find(|h| h.action == Action::Confirm(Confirm::Reboot)).unwrap().rect;
         let y = track.centre().1;
-        app.touch(Touch::Down(track.x + track.h / 2.0, y), &f, 0);
-        app.touch(Touch::Move(track.x + track.w / 2.0, y), &f, 0);
-        app.touch(Touch::Move(track.x + track.w, y), &f, 0);
-        let fx = app.touch(Touch::Up, &f, 0);
+        app.touch(Touch::Down(0, track.x + track.h / 2.0, y), &f, 0);
+        app.touch(Touch::Move(0, track.x + track.w / 2.0, y), &f, 0);
+        app.touch(Touch::Move(0, track.x + track.w, y), &f, 0);
+        let fx = app.touch(Touch::Up(0), &f, 0);
         assert_eq!(fx, vec![Effect::Reboot(Target::Bootloader)]);
         assert_eq!(app.state.confirm, 0.0, "the knob springs back");
     }
@@ -88,19 +91,9 @@ mod tests {
         let mut app = App::new(Screen::Reboot, W, H, PPD);
         let track = app.frame(&f, &i).hits.iter().find(|h| h.action == Action::Confirm(Confirm::Reboot)).unwrap().rect;
         let y = track.centre().1;
-        app.touch(Touch::Down(track.x + track.h / 2.0, y), &f, 0);
-        app.touch(Touch::Move(track.x + track.w / 2.0, y), &f, 0);
-        assert!(app.touch(Touch::Up, &f, 0).is_empty());
-    }
-
-    #[test]
-    fn bootloader_is_chosen_and_restarted_to_like_any_target() {
-        let (f, i) = (fonts(), info());
-        let mut app = App::new(Screen::Reboot, W, H, PPD);
-        let bootloader = TARGETS.iter().position(|t| *t == Target::Bootloader).unwrap();
-        tap(&mut app, &f, &i, Action::RebootTarget(bootloader));
-        assert_eq!(app.state.reboot, bootloader);
-        assert_eq!(swipe(&mut app, &f, &i, Confirm::Reboot), vec![Effect::Reboot(Target::Bootloader)]);
+        app.touch(Touch::Down(0, track.x + track.h / 2.0, y), &f, 0);
+        app.touch(Touch::Move(0, track.x + track.w / 2.0, y), &f, 0);
+        assert!(app.touch(Touch::Up(0), &f, 0).is_empty());
     }
 
     #[test]
@@ -133,8 +126,8 @@ mod tests {
         app.key(Key::Back, 0);
         assert_eq!(app.screen(), Screen::Home, "fastboot is not behind it");
         assert_eq!(lit(&mut app, &f, &i), Some(Stop::Hit(Action::Open(Screen::Search))), "the keys go on working the pages");
-        app.touch(Touch::Down(W as f32 / 2.0, 200.0), &f, 0);
-        app.touch(Touch::Up, &f, 0);
+        app.touch(Touch::Down(0, W as f32 / 2.0, 200.0), &f, 0);
+        app.touch(Touch::Up(0), &f, 0);
         assert_eq!(press(&mut app, Key::Power, 0), vec![Effect::Ticks]);
         assert!(!app.display_on(), "with the light put out, power turns the panel off");
     }

@@ -70,8 +70,8 @@ pub fn make(device: &Path, filesystem: &str, extras: &[String], casefold: bool) 
     let tool = tools::find(program)?;
     // Some phones (Huawei Mate 9) carry an old mkfs.f2fs (1.10.0) that does
     // not understand "-g android" (nor -b/-C/casefold/compression). Probe
-    // its usage line: if -g is missing, rebuild the args with the old feature
-    // set that this tool knows, as the phone's own recovery would.
+    // its usage line: if -g is missing, use the old feature set that tool
+    // knows, as the phone's own recovery would.
     let args = if filesystem == "f2fs" && !tool_supports(&tool, "-g") {
         let mut legacy = command_legacy(filesystem, extras)?;
         legacy.push(tools::path(device)?);
@@ -87,13 +87,6 @@ pub fn make(device: &Path, filesystem: &str, extras: &[String], casefold: bool) 
     Ok(())
 }
 
-/// The program that makes a filesystem and its options, as a phone's own
-/// recovery runs it: f2fs with Android's defaults and quota by project,
-/// case folded where asked, compression where the table asks for it, and
-/// blocks as large as the kernel's pages; ext4 with 4 KiB blocks, inodes
-/// wide enough for project quota, checksums over its metadata where the
-/// table asks for them, and laid along the storage's own blocks where the
-/// table gives their sizes.
 /// Whether `tool` advertises `flag` in its no-argument usage text. Running
 /// mkfs with no device prints usage and exits non-zero, but never touches a
 /// disk, so it is a safe capability probe.
@@ -104,22 +97,21 @@ fn tool_supports(tool: &tools::Tool, flag: &str) -> bool {
     }
 }
 
-/// The f2fs arguments for an old mkfs.f2fs (f2fs-tools <= 1.10) that lacks
-/// -g, -b, -C and the casefold/compression features. Keep the quota and
-/// encrypt features it does know, so FBE data is made correctly.
-fn command_legacy(filesystem: &str, extras: &[String]) -> Result<Vec<String>> {
-    let has = |flag: &str| extras.iter().any(|e| e == flag);
-    let mut args: Vec<String> = Vec::new();
+/// The arguments an older mkfs.f2fs knows.
+fn command_legacy(filesystem: &str, _extras: &[String]) -> Result<Vec<String>> {
     match filesystem {
-        "f2fs" => {
-            let _ = has; // reserved for parity with command()
-            args.extend(["-O", "encrypt"].map(String::from));
-        }
+        "f2fs" => Ok(vec!["-O".into(), "encrypt".into()]),
         other => bail!("{other} has no legacy mkfs arguments"),
     }
-    Ok(args)
 }
 
+/// The program that makes a filesystem and its options, as a phone's own
+/// recovery runs it: f2fs with Android's defaults and quota by project,
+/// case folded where asked, compression where the table asks for it, and
+/// blocks as large as the kernel's pages; ext4 with 4 KiB blocks, inodes
+/// wide enough for project quota, checksums over its metadata where the
+/// table asks for them, and laid along the storage's own blocks where the
+/// table gives their sizes.
 fn command(device: &Path, filesystem: &str, extras: &[String], casefold: bool, page: u64) -> Result<(&'static str, Vec<String>)> {
     let has = |flag: &str| extras.iter().any(|e| e == flag);
     let mut args = Vec::new();

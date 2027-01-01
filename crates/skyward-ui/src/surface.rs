@@ -1,10 +1,9 @@
 use crate::canvas::Canvas;
 use anyhow::Result;
 
-/// A present target. The device backend scans out through KMS, or through a
-/// plain framebuffer on a phone whose display driver is not Qualcomm's; the
-/// host preview backend encodes PNGs. Keeping the renderer behind this trait
-/// is what lets the whole UI be built and reviewed without the phone.
+/// A present target. The device backend scans out through KMS; the host
+/// preview backend encodes PNGs. Keeping the renderer behind this trait is
+/// what lets the whole UI be built and reviewed without the phone.
 pub trait Surface {
     fn size(&self) -> (u32, u32);
     /// Hand `canvas` to the display. It returns once the frame before it is
@@ -941,75 +940,15 @@ pub mod kms {
             Ok(())
         }
 
-        fn describe(&self) -> &str {
-            &self.summary
-        }
-
-        fn is_on(&self) -> bool {
-            self.power == Power::On
-        }
-
-        fn is_off(&self) -> bool {
-            self.power == Power::Off
-        }
-
-        /// Let the panel rest, ready to light again at once: in its
-        /// low-power mode, as Android rests it while dozing, with the
-        /// display processor stopped. The 13 Ultra's lights from there in
-        /// 13 ms, where coming on from off takes 158, most of it the panel
-        /// waiting 120 ms after leaving sleep as its own commands say.
-        /// Where the display driver has no low-power mode, the display
-        /// turns off. A touch controller that follows the panel, as
-        /// Xiaomi's do, rests with it either way.
-        fn rest(&mut self) -> Result<()> {
-            if self.power != Power::On {
-                return Ok(());
-            }
-            let Some((id, _, rest)) = self.lp else { return self.turn_off() };
-            self.settle()?;
-            let mut req = atomic::AtomicModeReq::new();
-            req.add_property(self.conn, id, property::Value::UnsignedRange(rest));
-            self.card.atomic_commit(AtomicCommitFlags::empty(), req).context("rest the panel")?;
-            self.power = Power::Resting;
-            Ok(())
-        }
-
-        /// Turn the display off: the panel and the display processor feeding
-        /// it stop drawing power. The next frame presented turns it on
-        /// again.
-        fn turn_off(&mut self) -> Result<()> {
-            if self.power == Power::Off {
-                return Ok(());
-            }
-            self.settle()?;
-            let mut req = atomic::AtomicModeReq::new();
-            req.add_property(self.crtc, self.active, property::Value::Boolean(false));
-            // Qualcomm's display driver sends no event for a commit that
-            // turns its CRTC off, so this one is made to return once it is
-            // done.
-            self.card.atomic_commit(AtomicCommitFlags::ALLOW_MODESET, req).context("turn the display off")?;
-            self.power = Power::Off;
-            Ok(())
-        }
-
-        /// Switch a panel that came on again in its preferred mode to its
-        /// fastest. It is called once the backlight is on, which need not
-        /// wait the frames the switch takes.
-        fn speed_up(&mut self) -> Result<()> {
-            if self.slow {
-                self.settle()?;
-                self.to_fastest()?;
-                self.slow = false;
-            }
-            Ok(())
-        }
+        fn describe(&self) -> &str { KmsSurface::describe(self) }
+        fn is_on(&self) -> bool { KmsSurface::is_on(self) }
+        fn is_off(&self) -> bool { KmsSurface::is_off(self) }
+        fn rest(&mut self) -> Result<()> { KmsSurface::rest(self) }
+        fn turn_off(&mut self) -> Result<()> { KmsSurface::turn_off(self) }
+        fn speed_up(&mut self) -> Result<()> { KmsSurface::speed_up(self) }
     }
 }
-/// Drawing to a plain framebuffer (`/dev/graphics/fb0`), as a phone whose
-/// display driver is not Qualcomm's has: MediaTek's `mtkfb` exposes no DRM
-/// device, only the Linux framebuffer the bootloader left scanning out. The
-/// framebuffer keeps several frames in its virtual screen, so a frame is
-/// drawn into the one after the one showing and panned to when it is whole.
+
 #[cfg(target_os = "android")]
 pub mod fb {
     use super::*;
