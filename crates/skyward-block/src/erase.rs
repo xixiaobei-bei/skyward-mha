@@ -68,9 +68,41 @@ pub fn make(device: &Path, filesystem: &str, extras: &[String], casefold: bool) 
         args.push((length / BLOCK).to_string());
     }
     let tool = tools::find(program)?;
+    // Some phones (Huawei Mate 9) carry an old mkfs.f2fs (1.10.0) that does
+    // not understand "-g android" (nor -b/-C/casefold/compression). Probe
+    // its usage line: if -g is missing, use the old feature set that tool
+    // knows, as the phone's own recovery would.
+    let args = if filesystem == "f2fs" && !tool_supports(&tool, "-g") {
+        let mut legacy = command_legacy(filesystem, extras)?;
+        legacy.push(tools::path(device)?);
+        if let Some(length) = length(extras, || crate::size_bytes(device))? {
+            legacy.push((length / BLOCK).to_string());
+        }
+        legacy
+    } else {
+        args
+    };
     let ran = tool.run(&args)?;
     ensure!(ran.status == 0, "{} ended with {}: {}", tool.describe(&args), ran.status, ran.said.trim());
     Ok(())
+}
+
+/// Whether `tool` advertises `flag` in its no-argument usage text. Running
+/// mkfs with no device prints usage and exits non-zero, but never touches a
+/// disk, so it is a safe capability probe.
+fn tool_supports(tool: &tools::Tool, flag: &str) -> bool {
+    match tool.run(&[]) {
+        Ok(ran) => ran.said.contains(flag),
+        Err(_) => false,
+    }
+}
+
+/// The arguments an older mkfs.f2fs knows.
+fn command_legacy(filesystem: &str, _extras: &[String]) -> Result<Vec<String>> {
+    match filesystem {
+        "f2fs" => Ok(vec!["-O".into(), "encrypt".into()]),
+        other => bail!("{other} has no legacy mkfs arguments"),
+    }
 }
 
 /// The program that makes a filesystem and its options, as a phone's own
