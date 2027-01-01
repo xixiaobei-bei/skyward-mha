@@ -9,8 +9,9 @@ use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::Path;
 use std::process::{Child, Command, ExitStatus, Stdio};
 
-/// The shell a recovery ramdisk carries.
-const SHELL: &str = "/system/bin/sh";
+/// Shells a recovery ramdisk may carry, in preference order. Huawei's
+/// ramdisk has /sbin/sh (busybox) but no /system/bin/sh.
+const SHELLS: &[&str] = &["/system/bin/sh", "/sbin/sh", "/bin/sh"];
 
 /// How long a write waits for the shell to make room for what was typed.
 const WRITE_TIMEOUT_MS: i32 = 1000;
@@ -48,7 +49,8 @@ impl Shell {
         {
             return Err(io::Error::last_os_error()).context("set the pseudo-terminal up");
         }
-        let mut command = Command::new(SHELL);
+        let shell = SHELLS.iter().copied().find(|s| Path::new(s).exists()).unwrap_or(SHELLS[0]);
+        let mut command = Command::new(shell);
         command
             .current_dir(folder)
             .env("TERM", "xterm-256color")
@@ -70,7 +72,7 @@ impl Shell {
                 Ok(())
             });
         }
-        let child = command.spawn().with_context(|| format!("start {SHELL}"))?;
+        let child = command.spawn().with_context(|| format!("start {shell}"))?;
         let ended = unsafe { libc::syscall(libc::SYS_pidfd_open, child.id() as libc::pid_t, 0) };
         if ended < 0 {
             return Err(io::Error::last_os_error()).context("watch the shell");
