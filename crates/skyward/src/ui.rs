@@ -1718,6 +1718,7 @@ impl<'a> Pages<'a> {
                 false
             }
         };
+        app.state.metadata_partition = skyward_block::has_metadata();
         app.state.phone_logs = cfg.wipe.logs.len();
         // Skyward lives in a recovery partition of each slot where the phone
         // has them, and the install page then offers to keep it there. Such a

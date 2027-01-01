@@ -1646,7 +1646,9 @@ fn reset_wipes(s: &State, keep: Keep) -> Vec<ResetRow> {
     match keep {
         Keep::Nothing => {
             out.push(row(part::DATA, reset::DATA_SUB, size(Part::Data)));
-            out.push(row(part::METADATA, reset::METADATA_SUB, String::new()));
+            if s.metadata_partition {
+                out.push(row(part::METADATA, reset::METADATA_SUB, String::new()));
+            }
             out.extend(cache);
             out.extend(s.second_system().map(system));
         }

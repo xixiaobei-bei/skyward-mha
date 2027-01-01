@@ -76,6 +76,8 @@ pub struct State {
     pub missing: Vec<Missing>,
     /// The phone has a cache partition, which the wipe page then offers.
     pub cache_partition: bool,
+    /// The phone has a standard /metadata partition, which a reset erases.
+    pub metadata_partition: bool,
     /// How many folders of its own the phone keeps logs in on the data
     /// partition, which erasing the logs takes in.
     pub phone_logs: usize,
@@ -311,6 +313,7 @@ impl Default for State {
             sizes: Sizes::default(),
             missing: Vec::new(),
             cache_partition: false,
+            metadata_partition: false,
             phone_logs: 0,
             pattern: Vec::new(),
             confirm: 0.0,
