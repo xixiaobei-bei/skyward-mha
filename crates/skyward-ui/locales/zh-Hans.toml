@@ -836,10 +836,10 @@ until_keep_sd_card = "安装完成前，请不要拔出 SD 卡或关机。"
 
 [installing.confirm]
 wipe_needed = "需清除全部数据"
-version_resets_with_cache = "安装 {v} 后将清空 data 分区，包括应用、账户、设置和内部存储，并格式化 metadata 和 cache 分区。"
-version_resets = "安装 {v} 后将清空 data 分区，包括应用、账户、设置和内部存储，并格式化 metadata 分区。"
-update_resets_with_cache = "安装该更新后将清空 data 分区，包括应用、账户、设置和内部存储，并格式化 metadata 和 cache 分区。"
-update_resets = "安装该更新后将清空 data 分区，包括应用、账户、设置和内部存储，并格式化 metadata 分区。"
+version_resets_with_cache = "安装 {v} 后将清空 data 分区，包括应用、账户、设置和内部存储，并格式化 cache 分区。"
+version_resets = "安装 {v} 后将清空 data 分区，包括应用、账户、设置和内部存储。"
+update_resets_with_cache = "安装该更新后将清空 data 分区，包括应用、账户、设置和内部存储，并格式化 cache 分区。"
+update_resets = "安装该更新后将清空 data 分区，包括应用、账户、设置和内部存储。"
 version = "安装 {v}"
 update = "安装系统更新"
 to_slot = "新系统将安装到槽位 {slot}，重启后将从该槽位启动。"
@@ -901,8 +901,8 @@ script_install = "本机的分区可能已被部分改写，重启后可能无�
 none = "当前系统未受影响。"
 
 [wipe.factory_reset]
-with_cache = "清空 data 分区，包括应用、账户、设置和内部存储，并格式化 metadata 和 cache 分区"
-without_cache = "清空 data 分区，包括应用、账户、设置和内部存储，并格式化 metadata 分区"
+with_cache = "清空 data 分区，包括应用、账户、设置和内部存储，并格式化 cache 分区"
+without_cache = "清空 data 分区，包括应用、账户、设置和内部存储"
 
 [installed.leaving]
 power_off = "即将自动关机。"
@@ -1106,8 +1106,8 @@ change_to = "更换为 {fs}"
 cant_change = "暂不支持更换该分区的文件系统。"
 data_closes = "修复前将关闭 data 分区，完成后需在「解密」中重新打开。"
 cant_undo = "更换后，分区中的内容无法恢复。"
-formats_data_and_cache = "格式化 data、cache、metadata 分区，清空本机的全部数据"
-formats_data = "格式化 data、metadata 分区，清空本机的全部数据"
+formats_data_and_cache = "格式化 data、cache 分区，清空本机的全部数据"
+formats_data = "格式化 data 分区，清空本机的全部数据"
 formats = "格式化 {name} 分区，清空其中的全部内容"
 
 [parts.title]
