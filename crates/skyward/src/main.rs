@@ -857,29 +857,19 @@ fn recovery() -> Result<()> {
         // that runs again may have failed on its way up, and brings up adb
         // alone and at once, which stays in the port through another
         // failure.
-        #[cfg(target_os = "android")]
-        let transfer = match &cfg {
-            Ok(cfg) if kept.file_transfer() && !skyward_sys::runs_again() => match ui::Transfer::at_start(cfg) {
-                Ok(transfer) => Some(transfer),
-                Err(e) => {
-                    skyward_sys::kmsg(&format!("the port comes up without file transfer: {e:#}"))?;
-                    None
-                }
-            },
-            _ => None,
-        };
-        let rest = skyward_sys::usb::resting();
-        // A recovery that ended with a function of its own in the port took
-        // the port with it; going through "none" takes that function off.
-        if skyward_sys::prop("sys.usb.state").is_some_and(|s| s != rest) {
-            skyward_sys::usb::set("none", std::time::Duration::from_secs(15))?;
+        // File transfer is started by the pages once they are up, not before:
+        // bringing up MTP and holding the port back for the cable's power
+        // makes some ports (including the Mate 9's) re-enumerate over and
+        // over. Keep the port's setup to one plain transition.
+        let transfer = None;
+        let rest = if kept.adb() { "adb" } else { "none" };
+        skyward_sys::usb::set_adb(kept.adb());
+        let timeout = std::time::Duration::from_secs(15);
+        if skyward_sys::prop("sys.usb.state").as_deref() != Some(rest) {
+            skyward_sys::usb::set("none", timeout)?;
         }
-        if skyward_sys::runs_again() {
-            if rest != "none" {
-                skyward_sys::set_prop("sys.usb.config", rest)?;
-            }
-        } else if let Err(e) = skyward_sys::usb::rest_when_powered() {
-            skyward_sys::kmsg(&format!("the port was not held back: {e:#}"))?;
+        if rest != "none" {
+            skyward_sys::usb::set(rest, timeout)?;
         }
         let misc = bcb::misc();
         let message = bcb::read(&misc)?;
