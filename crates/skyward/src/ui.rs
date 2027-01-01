@@ -96,28 +96,47 @@ struct Backlight {
 
 impl Backlight {
     fn open() -> Result<Self> {
-        let mut dirs: Vec<PathBuf> = fs::read_dir("/sys/class/backlight")
-            .context("read /sys/class/backlight")?
-            .map(|e| e.map(|e| e.path()))
-            .collect::<std::io::Result<_>>()?;
-        dirs.sort();
-        // Qualcomm panels expose panel0-backlight; take it when present.
-        let dir = dirs
-            .iter()
-            .find(|d| d.file_name().is_some_and(|n| n == "panel0-backlight"))
-            .or(dirs.first())
-            .ok_or_else(|| anyhow!("no backlight device"))?
-            .clone();
-        let read = |name: &str| -> Result<u32> {
-            fs::read_to_string(dir.join(name))
-                .with_context(|| format!("read {}/{name}", dir.display()))?
-                .trim()
-                .parse()
-                .with_context(|| format!("parse {name}"))
-        };
-        let top = normal_max(read("max_brightness")?)?;
-        let level = read("brightness")?;
-        Ok(Backlight { path: dir.join("brightness"), top, level })
+        if let Ok(dirs) = fs::read_dir("/sys/class/backlight") {
+            let mut dirs: Vec<PathBuf> = dirs.map(|e| e.map(|e| e.path())).collect::<std::io::Result<_>>()?;
+            dirs.sort();
+            if let Some(dir) = dirs.iter().find(|d| d.file_name().is_some_and(|n| n == "panel0-backlight")).or(dirs.first()) {
+                let dir = dir.clone();
+                let top = normal_max(Self::read(&dir, "max_brightness")?)?;
+                let level = Self::read(&dir, "brightness")?;
+                return Ok(Backlight { path: dir.join("brightness"), top, level });
+            }
+        }
+        // Huawei's hisifb names the panel's backlight after the panel
+        // (e.g. lcd_backlight0) under /sys/class/leds.
+        let leds = Path::new("/sys/class/leds");
+        let mut candidates: Vec<PathBuf> = Vec::new();
+        if let Ok(dirs) = fs::read_dir(leds) {
+            for entry in dirs.flatten() {
+                let name = entry.file_name().to_string_lossy().to_ascii_lowercase();
+                if name.contains("backlight") {
+                    candidates.push(entry.path());
+                }
+            }
+        }
+        candidates.sort();
+        for dir in candidates {
+            if !dir.join("brightness").exists() {
+                continue;
+            }
+            let top = Self::read(&dir, "max_brightness")?.max(1);
+            let level = Self::read(&dir, "brightness")?;
+            skyward_sys::kmsg(&format!("using backlight {}", dir.display()))?;
+            return Ok(Backlight { path: dir.join("brightness"), top, level });
+        }
+        anyhow::bail!("no backlight device")
+    }
+
+    fn read(dir: &Path, name: &str) -> Result<u32> {
+        fs::read_to_string(dir.join(name))
+            .with_context(|| format!("read {}/{name}", dir.display()))?
+            .trim()
+            .parse()
+            .with_context(|| format!("parse {name}"))
     }
 
     /// Light the panel at `level` of its normal maximum, or turn it off
