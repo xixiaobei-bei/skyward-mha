@@ -4,7 +4,6 @@ use evdev::{AbsoluteAxisCode, EventSummary, InputEvent, KeyCode, PropType, Synch
 use skyward_config::Write;
 use skyward_sys::sleep::Wakeful;
 use skyward_ui::app::{Key, Touch};
-use skyward_ui::slots::Slots;
 use std::collections::HashSet;
 use std::ffi::CString;
 use std::fs;
@@ -53,29 +52,43 @@ fn gone(e: &io::Error) -> bool {
     e.raw_os_error() == Some(libc::ENODEV)
 }
 
-/// Each slot's value of a multitouch axis. The kernel keeps multitouch
-/// values per slot, apart from the axis state the ABS queries return, and
-/// hands them out through EVIOCGMTSLOTS: the axis code, then one value per
-/// slot.
-fn slot_values(dev: &RawDevice, axis: AbsoluteAxisCode, slots: usize) -> io::Result<Vec<i32>> {
+/// Slot 0's value of a multitouch axis. The kernel keeps multitouch values
+/// per slot, apart from the axis state the ABS queries return, and hands
+/// them out through EVIOCGMTSLOTS: the axis code, then one value per slot.
+fn slot0_value(dev: &RawDevice, axis: AbsoluteAxisCode, slots: usize) -> io::Result<i32> {
     let mut buf = vec![0i32; 1 + slots];
     buf[0] = i32::from(axis.0);
     // _IOC(_IOC_READ, 'E', 0x0a, size)
     let request = (2u32 << 30) | (((buf.len() * 4) as u32) << 16) | (u32::from(b'E') << 8) | 0x0a;
     if unsafe { libc::ioctl(dev.as_raw_fd(), request as _, buf.as_mut_ptr()) } < 0 {
-        return Err(io::Error::last_os_error());
+        let err = io::Error::last_os_error();
+        // EVIOCGMTSLOTS arrived in Linux 4.15. Huawei Mate 9's 4.9 kernel
+        // rejects it with EINVAL; read the same axis via EVIOCGABS instead,
+        // which returns the current slot's value on those kernels.
+        if err.raw_os_error() == Some(libc::EINVAL) {
+            return Ok(dev.get_abs_state()?[usize::from(axis.0)].value);
+        }
+        return Err(err);
     }
-    Ok(buf.split_off(1))
+    Ok(buf[1])
 }
 
-/// The direct-touch panel: every finger it follows, each in a slot of its
-/// own (multitouch protocol B).
+/// The direct-touch panel. Only the first finger is followed (multitouch
+/// protocol B, slot 0).
 struct Panel {
     dev: RawDevice,
     path: PathBuf,
     x_range: (i32, i32),
     y_range: (i32, i32),
-    slots: Slots,
+    slots: usize,
+    slot: i32,
+    down: bool,
+    was_down: bool,
+    raw: (i32, i32),
+    moved: bool,
+    /// Whether this panel reports BTN_TOUCH as the down/up authority (as
+    /// Huawei's synaptics does, whose TRACKING_ID never goes negative).
+    has_btn_touch: bool,
     /// The kernel dropped events that were not read in time; what arrives
     /// up to the next report is incomplete.
     dropped: bool,
@@ -104,26 +117,31 @@ impl Panel {
         if unsafe { libc::ioctl(dev.as_raw_fd(), request as _, &clock) } < 0 {
             return Err(io::Error::last_os_error()).context("stamp touch events with the monotonic clock");
         }
+        let has_btn_touch = dev.supported_keys().is_some_and(|k| k.contains(KeyCode::BTN_TOUCH));
         set_nonblocking(dev.as_raw_fd()).context("make touch non-blocking")?;
-        let mut panel = Panel { dev, path, x_range, y_range, slots: Slots::new(slots), dropped: false };
+        let mut panel =
+            Panel { dev, path, x_range, y_range, slots, slot: 0, down: false, was_down: false, raw: (0, 0), moved: false, has_btn_touch, dropped: false };
         // The kernel drops a position equal to the one a slot already holds,
         // so a touch landing where the last one lifted carries no position;
         // start from what the panel holds now.
         panel.resync().context("read the touch state")?;
-        eprintln!("touch {:?}: x {:?} y {:?}, {slots} slots, slot 0 at {:?}", panel.dev.name().unwrap_or("?"), x_range, y_range, panel.slots.at(0));
+        eprintln!("touch {:?}: x {:?} y {:?}, {slots} slots, slot 0 at {:?}", panel.dev.name().unwrap_or("?"), x_range, y_range, panel.raw);
         Ok(panel)
     }
 
-    /// Read the current slot and every slot's finger back from the panel.
+    /// Read the current slot and slot 0's finger back from the panel.
     fn resync(&mut self) -> io::Result<()> {
-        let count = self.slots.count();
-        let current = self.dev.get_abs_state()?[usize::from(AbsoluteAxisCode::ABS_MT_SLOT.0)].value as usize;
-        // Older kernels reject reading every slot with one EVIOCGABS ioctl;
-        // start with no contacts and let the incoming reports fill them in.
-        let contacts = slot_values(&self.dev, AbsoluteAxisCode::ABS_MT_TRACKING_ID, count).unwrap_or_else(|_| vec![-1; count]);
-        let xs = slot_values(&self.dev, AbsoluteAxisCode::ABS_MT_POSITION_X, count).unwrap_or_else(|_| vec![0; count]);
-        let ys = slot_values(&self.dev, AbsoluteAxisCode::ABS_MT_POSITION_Y, count).unwrap_or_else(|_| vec![0; count]);
-        self.slots.restore(current, &contacts, &xs, &ys);
+        self.slot = self.dev.get_abs_state()?[usize::from(AbsoluteAxisCode::ABS_MT_SLOT.0)].value;
+        self.down = if self.has_btn_touch {
+            self.dev.get_key_state().is_ok_and(|s| s.contains(KeyCode::BTN_TOUCH))
+        } else {
+            slot0_value(&self.dev, AbsoluteAxisCode::ABS_MT_TRACKING_ID, self.slots)? >= 0
+        };
+        self.raw = (
+            slot0_value(&self.dev, AbsoluteAxisCode::ABS_MT_POSITION_X, self.slots)?,
+            slot0_value(&self.dev, AbsoluteAxisCode::ABS_MT_POSITION_Y, self.slots)?,
+        );
+        self.moved = true;
         Ok(())
     }
 
@@ -144,15 +162,29 @@ impl Panel {
                     let time = e.as_ref().time;
                     let at = time.tv_sec as u64 * 1000 + time.tv_usec as u64 / 1000;
                     let span = |r: (i32, i32)| (r.1 - r.0).max(1) as f32;
-                    let (x_range, y_range) = (self.x_range, self.y_range);
-                    let place = |x: i32, y: i32| ((x - x_range.0) as f32 / span(x_range) * w, (y - y_range.0) as f32 / span(y_range) * h);
-                    out.extend(self.slots.report(place).into_iter().map(|touch| Event::Touch(touch, at)));
+                    let x = (self.raw.0 - self.x_range.0) as f32 / span(self.x_range) * w;
+                    let y = (self.raw.1 - self.y_range.0) as f32 / span(self.y_range) * h;
+                    match (self.was_down, self.down) {
+                        (false, true) => out.push(Event::Touch(Touch::Down(0, x, y), at)),
+                        (true, true) if self.moved => out.push(Event::Touch(Touch::Move(0, x, y), at)),
+                        (true, false) => out.push(Event::Touch(Touch::Up(0), at)),
+                        _ => {}
+                    }
+                    self.was_down = self.down;
+                    self.moved = false;
                 }
                 _ if self.dropped => {}
-                EventSummary::AbsoluteAxis(_, AbsoluteAxisCode::ABS_MT_SLOT, v) => self.slots.select(v as usize),
-                EventSummary::AbsoluteAxis(_, AbsoluteAxisCode::ABS_MT_TRACKING_ID, v) => self.slots.contact(v),
-                EventSummary::AbsoluteAxis(_, AbsoluteAxisCode::ABS_MT_POSITION_X, v) => self.slots.x(v),
-                EventSummary::AbsoluteAxis(_, AbsoluteAxisCode::ABS_MT_POSITION_Y, v) => self.slots.y(v),
+                EventSummary::Key(_, KeyCode::BTN_TOUCH, v) if self.has_btn_touch => self.down = v > 0,
+                EventSummary::AbsoluteAxis(_, AbsoluteAxisCode::ABS_MT_SLOT, v) => self.slot = v,
+                EventSummary::AbsoluteAxis(_, AbsoluteAxisCode::ABS_MT_TRACKING_ID, v) if self.slot == 0 && !self.has_btn_touch => self.down = v >= 0,
+                EventSummary::AbsoluteAxis(_, AbsoluteAxisCode::ABS_MT_POSITION_X, v) if self.slot == 0 => {
+                    self.raw.0 = v;
+                    self.moved = true;
+                }
+                EventSummary::AbsoluteAxis(_, AbsoluteAxisCode::ABS_MT_POSITION_Y, v) if self.slot == 0 => {
+                    self.raw.1 = v;
+                    self.moved = true;
+                }
                 _ => {}
             }
         }
@@ -227,7 +259,10 @@ impl Inputs {
             if direct && mt && self.panel.is_none() {
                 self.wakeful.add(dev.as_raw_fd())?;
                 self.panel = Some(Panel::new(path, dev)?);
-                self.configure_touch()?;
+                for w in &self.touch_writes {
+                    fs::write(&w.path, &w.value).with_context(|| format!("write {} to {}", w.value, w.path))?;
+                    skyward_sys::kmsg(&format!("wrote {} to {} for the touchscreen", w.value, w.path))?;
+                }
             } else if keys {
                 set_nonblocking(dev.as_raw_fd()).context("make buttons non-blocking")?;
                 self.wakeful.add(dev.as_raw_fd())?;
@@ -237,6 +272,7 @@ impl Inputs {
         Ok(())
     }
 
+    /// Write the touchscreen's own setup values, when the device describes them.
     pub fn configure_touch(&self) -> Result<()> {
         for w in &self.touch_writes {
             fs::write(&w.path, &w.value).with_context(|| format!("write {} to {}", w.value, w.path))?;
@@ -285,9 +321,6 @@ impl Inputs {
                 Ok(()) => {}
                 Err(e) if gone(&e) => {
                     eprintln!("input {}: removed", panel.path.display());
-                    // The fingers it followed lift with it.
-                    let at = monotonic_ms();
-                    out.extend(panel.slots.lift_all().into_iter().map(|touch| Event::Touch(touch, at)));
                     self.seen.remove(&panel.path);
                     self.panel = None;
                 }
