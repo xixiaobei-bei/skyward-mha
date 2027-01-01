@@ -246,13 +246,6 @@ fn starts_as_recovery(name: &std::ffi::OsStr, args: &[std::ffi::OsString]) -> bo
 }
 
 fn main() -> Result<()> {
-    std::panic::set_hook(Box::new(|info| {
-        let text = format!("skyward panicked: {info}");
-        let _ = std::fs::create_dir_all("/skyward/run");
-        let _ = std::fs::OpenOptions::new().create(true).append(true).open("/skyward/run/panic.log")
-            .and_then(|mut f| std::io::Write::write_all(&mut f, text.as_bytes()));
-        let _ = skyward_sys::kmsg(&text);
-    }));
     // init starts the recovery service by path with no arguments (or a stock
     // recovery flag); subcommands such as `/system/bin/recovery weaver` run
     // through the CLI instead of starting a second recovery service.
