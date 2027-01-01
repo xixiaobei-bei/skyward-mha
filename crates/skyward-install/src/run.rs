@@ -652,6 +652,9 @@ fn reflash(ctx: &Context, kept: &Kept, next: Result<Slot>) {
 }
 
 fn remount_metadata() -> Result<()> {
+    if !skyward_block::has_metadata() {
+        return Ok(());
+    }
     let metadata = Path::new(METADATA);
     let device = Path::new(skyward_block::BY_NAME).join("metadata");
     if device.exists() && !skyward_block::mount::is_mount_point(metadata)? {

@@ -16,6 +16,13 @@ pub mod usb;
 
 pub const BY_NAME: &str = "/dev/block/by-name";
 
+/// Whether the phone has a standard Android /metadata partition. Phones such
+/// as the Huawei Mate 9 have none, and keep what they need in their own
+/// partitions instead.
+pub fn has_metadata() -> bool {
+    Path::new(BY_NAME).join("metadata").exists()
+}
+
 /// A bootloader parameter such as `androidboot.slot_suffix`, from bootconfig
 /// or, on kernels without it, the command line. Root tools can rewrite the
 /// matching `ro.boot.*` properties; these files come from the kernel.

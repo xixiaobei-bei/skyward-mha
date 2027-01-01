@@ -390,6 +390,9 @@ pub fn standing(current: Slot) -> Result<Standing> {
 
 /// Mount /metadata writable, to merge an update, or read-only again.
 pub fn metadata_writable(writable: bool) -> Result<()> {
+    if !skyward_block::has_metadata() {
+        return Ok(());
+    }
     skyward_block::mount::remount_writable(Path::new(METADATA), writable)
 }
 
