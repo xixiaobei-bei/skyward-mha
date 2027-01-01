@@ -60,7 +60,15 @@ fn read(slot: Option<skyward_vab::Slot>, libraries: Option<&Path>) -> Result<Pho
             Some(slot) => format!("{name}{}", slot.suffix()),
             None => name.to_string(),
         };
-        let partition = mounted.iter().find(|m| m.partition == named).with_context(|| format!("{named} is not mounted"))?;
+        let Some(partition) = mounted.iter().find(|m| m.partition == named) else {
+            // Some phones (Huawei Mate 9) have no system_ext partition: its
+            // files live under /mnt/system. Skip a partition the phone does
+            // not have, and still complain when one it has is not mounted.
+            if !Path::new(skyward_block::BY_NAME).join(name).exists() {
+                continue;
+            }
+            anyhow::bail!("{named} is not mounted");
+        };
         partitions.push(Partition::mounted(name, &partition.mount_point));
     }
     Phone::read(partitions, properties, libraries)
