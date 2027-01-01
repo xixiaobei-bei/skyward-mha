@@ -3160,7 +3160,9 @@ impl Pages<'_> {
             }
             Effect::StopBackup => self.backuper.as_ref().context("there is no backup or restore to stop")?.stop(),
             Effect::ReadUpdate => {
-                let slot = self.info.slot.context("only an A/B phone has an update to merge")?;
+                // A phone with one slot has no update to merge; leave the
+                // update page empty instead of ending the recovery.
+                let Some(slot) = self.info.slot else { return Ok(Vec::new()) };
                 // A merge followed tells where it stands itself.
                 if self.merger.is_none() {
                     self.app.set_update(skyward_vab::standing(slot)?);
