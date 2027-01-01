@@ -16,10 +16,10 @@ use std::path::Path;
 
 const METADATA: &str = "/metadata";
 const FOLDER: &str = "/skyward/settings";
-const FILE: &str = "/metadata/skyward/settings.json";
+const FILE: &str = "/skyward/settings/settings.json";
 /// The networks joined. Their passwords are in it, so it is root's alone
 /// to read and to write.
-const NETWORKS: &str = "/metadata/skyward/networks.json";
+const NETWORKS: &str = "/skyward/settings/networks.json";
 const NETWORKS_MODE: u32 = 0o600;
 
 /// What the settings file holds. The recovery starts as well where it
